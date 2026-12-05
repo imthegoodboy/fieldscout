@@ -18,6 +18,16 @@ hands-on work that will host a 1–2 day paid filming visit.
   <a href="docs/WRITEUP.md"><b>Write-up</b></a>
 </p>
 
+### For judges: try it in the browser
+
+| | |
+|---|---|
+| **Live showcase** | https://fieldscout-woad.vercel.app |
+| **Password** | `fieldscout-demo` |
+| **Access** | Read-only: browse the ranked list, open any business to see its checks, sources, contacts and drafted messages, and download the XLSX/CSV. Nothing can be changed or sent from the showcase. |
+
+The full agent (research runs, sending, follow-ups) runs locally; see [Quick start](#quick-start).
+
 ```bash
 fieldscout run "Repair and Servicing" "Delhi NCR"   # find, verify, rank, write messages, export the sheet
 fieldscout outreach 3 --top 10                      # first email + LinkedIn note to the top 10
