@@ -58,6 +58,14 @@ def _print_stats(stats: dict) -> None:
 
 
 @app.command()
+def contacts(run_id: int):
+    """Retry finding decision-makers for ranked businesses without one (e.g. after search rate limits)."""
+    from .pipeline import refresh_contacts
+
+    console.print(refresh_contacts(run_id, _echo))
+
+
+@app.command()
 def runs():
     """List runs."""
     t = Table("id", "industry", "city", "target", "status", "stage", "created")

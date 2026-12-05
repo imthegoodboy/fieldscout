@@ -91,6 +91,8 @@ people:
   # (or a word from the industry's decision_maker_titles) and none of the non-staff words.
   staff_role_words: [founder, owner, proprietor, director, partner, manager, head, lead, chief, ceo, coo, cto, md,
                      president, principal, engineer, technician, supervisor, incharge, in-charge, operations, executive]
+  # The main contact must have one of these words (or a word from the industry's decision_maker_titles) in their title.
+  decision_role_words: [founder, owner, proprietor, director, partner, manager, head, chief, ceo, coo, md, president, principal, incharge]
   non_staff_words: [customer, client, clients, user, student, reviewer, review, guest, patient, testimonial, buyer]
 
 scoring:

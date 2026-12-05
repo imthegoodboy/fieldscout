@@ -191,6 +191,47 @@ def execute(run_id: int, *, export_sheets: bool | None = None, echo: Callable[[s
         _stop_flags.pop(run_id, None)
 
 
+def refresh_contacts(run_id: int, log: Callable[[str], None] = print) -> dict:
+    """Retry decision-maker search for ranked businesses without a main contact, then re-score, re-rank and
+    rewrite messages whose greeting changed. Useful after a run that hit search-engine rate limits."""
+    from .qualify import contactability, first_channel
+    from .research import retry_contacts
+
+    run = db.get("runs", run_id)
+    profile = get_or_create_profile(run["industry"], log)
+    token = llm.current_run.set(run_id)
+    weights = settings.get("scoring.weights", {})
+    th = settings.get("scoring.priority_thresholds", {"high": 70, "medium": 50})
+    stats = {"checked": 0, "found": 0}
+    try:
+        for c in db.companies_for_run(run_id, statuses=["ranked", "qualified"]):
+            before = next((k["name"] for k in db.contacts_for(c["id"]) if k["role"] == "primary"), None)
+            stats["checked"] += 1
+            retry_contacts(c, profile, log)
+            contacts = db.contacts_for(c["id"])
+            after = next((k["name"] for k in contacts if k["role"] == "primary"), None)
+            parts = dict(c.get("scores") or {})
+            parts["contactability"] = contactability(c, contacts)
+            total = round(100 * sum(float(weights.get(k, 0)) * min(1.0, max(0.0, v)) for k, v in parts.items()), 1)
+            prio = "High" if total >= th.get("high", 70) else "Medium" if total >= th.get("medium", 50) else "Low"
+            db.update("companies", c["id"], {"scores": parts, "score": total, "priority": prio,
+                                             "first_channel": first_channel(c, contacts)})
+            if after != before:
+                if after and not before:
+                    stats["found"] += 1
+                log(f"{c['name']}: contact {before or 'none'} -> {after or 'none'}")
+                if c["status"] == "ranked" and c.get("outreach_status") == "not_started":
+                    compose_for(db.get("companies", c["id"]), log)
+        rank_and_explain(run_id, int(run["target"]), log)
+        for c in db.companies_for_run(run_id, statuses=["ranked"]):  # newly ranked rows need messages too
+            if not db.messages_for(c["id"]):
+                compose_for(c, log)
+    finally:
+        llm.current_run.reset(token)
+    log(f"Contacts refreshed: {stats}")
+    return stats
+
+
 def start_in_background(run_id: int) -> threading.Thread:
     def _go():
         try:

@@ -234,7 +234,22 @@ for larger ones. Choose ONLY from the candidate ids given. Prefer verified candi
 Return JSON: {"primary": <id or null>, "backup": <id or null>, "reason": "short"}"""
 
 
+def can_decide(title: str, profile: dict) -> bool:
+    """The main contact must hold a role that can approve a visit (owner, founder, manager...)."""
+    t = set(fold(title or "").split())
+    words = {w for x in profile.get("decision_maker_titles", []) + settings.get("people.decision_role_words", [])
+             for w in fold(x).split() if len(w) > 1}
+    return bool(t & words)
+
+
 def choose_contacts(company: dict, candidates: list[dict], profile: dict) -> tuple[int | None, int | None]:
+    p, b = _choose_contacts(company, candidates, profile)
+    if p is not None and not can_decide(candidates[p].get("title", ""), profile):
+        p, b = (b, None) if b is not None and can_decide(candidates[b].get("title", ""), profile) else (None, p)
+    return p, b
+
+
+def _choose_contacts(company: dict, candidates: list[dict], profile: dict) -> tuple[int | None, int | None]:
     if not candidates:
         return None, None
     if len(candidates) == 1:
@@ -263,6 +278,34 @@ def choose_contacts(company: dict, candidates: list[dict], profile: dict) -> tup
 
     idx = sorted(range(len(candidates)), key=rank)
     return idx[0], (idx[1] if len(idx) > 1 else None)
+
+
+def retry_contacts(company: dict, profile: dict, log: Log) -> bool:
+    """Search again for decision-makers (e.g. after search engines were rate-limiting). Returns True if a primary was found."""
+    generic = generic_words(profile)
+    existing = [{"name": k["name"], "title": k["title"], "linkedin_url": k["linkedin_url"], "email": k["email"],
+                 "source_url": k["source_url"], "evidence": k["evidence"], "verified": bool(k["verified"]),
+                 "verification_note": k["verification_note"]}
+                for k in db.contacts_for(company["id"]) if looks_like_person(k["name"])]
+    saved = settings.get("people.max_linkedin_queries_per_company", 1)
+    settings.agent.setdefault("people", {})["max_linkedin_queries_per_company"] = 2
+    try:
+        found = linkedin_people(company, profile, generic, log)
+    finally:
+        settings.agent["people"]["max_linkedin_queries_per_company"] = saved
+    for lp in found:
+        if not any(fold(lp["name"]) == fold(e["name"]) for e in existing):
+            existing.append(lp)
+    p_idx, b_idx = choose_contacts(company, existing, profile)
+    db.execute("DELETE FROM contacts WHERE company_id = ?", (company["id"],))
+    for i, p in enumerate(existing):
+        role = "primary" if i == p_idx else "backup" if i == b_idx else "other"
+        db.insert("contacts", {"company_id": company["id"], "name": p["name"], "title": p.get("title", ""), "role": role,
+                               "linkedin_url": p.get("linkedin_url", ""), "email": p.get("email", ""),
+                               "email_kind": "on_website" if p.get("email") else "", "source_url": p.get("source_url", ""),
+                               "evidence": p.get("evidence", ""), "verified": 1 if p.get("verified") else 0,
+                               "verification_note": p.get("verification_note", "")})
+    return p_idx is not None
 
 
 def research_company(company: dict, profile: dict, log: Log) -> None:

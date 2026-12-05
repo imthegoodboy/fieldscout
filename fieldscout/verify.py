@@ -59,7 +59,15 @@ def person_in_text(person: str, text: str) -> bool:
     return bool(fp) and len(fp.split()) >= 2 and f" {fp} " in ft
 
 
+# Template/demo names that appear on unfinished websites.
+PLACEHOLDER_NAMES = {"john doe", "jane doe", "lorem ipsum", "your name", "full name",
+                     "first last", "test user", "admin user", "demo user", "sample name"}
+
+
 def looks_like_person(name: str) -> bool:
+    folded = " ".join(t for t in fold(name).split() if t not in {"mr", "mrs", "ms", "dr", "er"})
+    if folded in PLACEHOLDER_NAMES:
+        return False
     parts = (name or "").replace(".", " ").split()
     if not 2 <= len(parts) <= 5:
         return False
