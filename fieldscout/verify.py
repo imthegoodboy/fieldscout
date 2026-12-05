@@ -98,7 +98,8 @@ def parse_linkedin_title(title: str) -> dict:
     parts = [p.strip() for p in re.split(r"\s+[-–—]\s+", t) if p.strip()]
     if not parts:
         return {"name": "", "headline": ""}
-    return {"name": parts[0], "headline": " - ".join(parts[1:])}
+    headline = re.split(r"\s+\|\s+", " - ".join(parts[1:]), maxsplit=1)[0]
+    return {"name": parts[0], "headline": headline}
 
 
 @lru_cache(maxsize=2048)

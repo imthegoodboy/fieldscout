@@ -172,6 +172,10 @@ def resolve_city(query: str) -> dict:
     q = query.strip().lower()
     for name, d in (settings.cities or {}).items():
         if q == name.lower() or q in [a.lower() for a in d.get("aliases", [])]:
-            return {"name": name, "areas": d.get("areas", [name]), "country": d.get("country", "")}
+            areas = [a if isinstance(a, dict) else {"name": a} for a in d.get("areas", [name])]
+            return {"name": name, "areas": [a["name"] for a in areas],
+                    "geocode": {a["name"]: a.get("geocode", a["name"]) for a in areas},
+                    "country": d.get("country", ""), "country_code": d.get("country_code", "")}
     title = query.strip()
-    return {"name": title, "areas": [title], "country": ""}
+    return {"name": title, "areas": [title], "geocode": {title: title}, "country": settings.get("discovery.default_country", ""),
+            "country_code": settings.get("discovery.default_country_code", "")}

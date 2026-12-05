@@ -13,16 +13,19 @@ OVERPASS_MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass
 HEADERS = {"User-Agent": "FieldScout/0.1 (open-source BD research agent; https://github.com/imthegoodboy/fieldscout)"}
 
 
-def geocode(area: str, country: str = "") -> dict | None:
-    """Return {'name','bbox':(south,west,north,east),'lat','lon'} for a place."""
+def geocode(area: str, country: str = "", country_code: str = "") -> dict | None:
+    """Return {'name','bbox':(south,west,north,east),'lat','lon'} for a place (largest matching area wins)."""
     q = f"{area}, {country}" if country else area
-    key = "geo:" + q.lower()
+    key = f"geo2:{q.lower()}|{country_code.lower()}"
     cached = db.cache_get(key)
     if cached is not None:
         return cached or None
     time.sleep(1.1)  # Nominatim usage policy: max 1 request / second
     try:
-        r = httpx.get(NOMINATIM, params={"q": q, "format": "json", "limit": 1}, headers=HEADERS, timeout=30)
+        params = {"q": q, "format": "json", "limit": 8}
+        if country_code:
+            params["countrycodes"] = country_code.lower()
+        r = httpx.get(NOMINATIM, params=params, headers=HEADERS, timeout=30)
         r.raise_for_status()
         data = r.json()
     except Exception:
@@ -30,7 +33,11 @@ def geocode(area: str, country: str = "") -> dict | None:
     if not data:
         db.cache_set(key, {})
         return None
-    d = data[0]
+    def _area(d: dict) -> float:
+        s_, n_, w_, e_ = (float(x) for x in d["boundingbox"])
+        return (n_ - s_) * (e_ - w_)
+    places = [d for d in data if d.get("class") in ("boundary", "place")] or data
+    d = max(places, key=_area)
     s, n, w, e = (float(x) for x in d["boundingbox"])
     out = {"name": d.get("display_name", area), "bbox": [s, w, n, e], "lat": float(d["lat"]), "lon": float(d["lon"])}
     db.cache_set(key, out)
@@ -56,15 +63,18 @@ def query_tags(tags: list[str], bbox: list[float], limit: int = 200) -> list[dic
     if cached is not None:
         return cached
     data = None
-    for url in OVERPASS_MIRRORS:
-        try:
-            r = httpx.post(url, data={"data": q}, headers=HEADERS, timeout=90)
-            if r.status_code == 200:
-                data = r.json()
-                break
-        except Exception:
-            continue
-        time.sleep(2)
+    for attempt in range(3):  # public Overpass servers rate-limit bursts (429/504): back off and rotate mirrors
+        for url in OVERPASS_MIRRORS:
+            try:
+                r = httpx.post(url, data={"data": q}, headers=HEADERS, timeout=90)
+                if r.status_code == 200:
+                    data = r.json()
+                    break
+            except Exception:
+                pass
+            time.sleep(3 * (attempt + 1))
+        if data is not None:
+            break
     if data is None:
         return []
     out = []

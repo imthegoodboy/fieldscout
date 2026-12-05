@@ -16,7 +16,7 @@ from . import db, llm, osm
 from .config import settings
 from .fetch import fetch
 from .search import SearchError, domain_of, is_directory, search
-from .verify import fold, name_in_text, norm_name
+from .verify import distinctive_tokens, fold, name_in_text, norm_name
 
 Log = Callable[[str], None]
 
@@ -106,8 +106,8 @@ class Pool:
         if len(name) < 3 or len(name) > 90:
             return
         key = norm_name(name)
-        if not key or key in self.generic:  # generic phrases like "mobile repair"
-            return
+        if not key or key in self.generic or not distinctive_tokens(name, self.generic):
+            return  # generic phrases like "mobile repair shop" are not businesses
         dom = domain_of(website) if website and not is_directory(website) else ""
         if dom and dom in self.by_domain:
             key = self.by_domain[dom]
@@ -247,7 +247,8 @@ def discover(run_id: int, profile: dict, city: dict, target: int, log: Log, shou
         tags_by_sub = {s["name"]: s.get("osm_tags", []) for s in profile.get("subtypes", []) if s.get("osm_tags")}
         limit = int(settings.get("discovery.osm_max_results_per_area", 120))
         for area in areas:
-            g = osm.geocode(area, city.get("country", ""))
+            geo_q = (city.get("geocode") or {}).get(area, area)
+            g = osm.geocode(geo_q, "" if "," in geo_q else city.get("country", ""), city.get("country_code", ""))
             if not g:
                 log(f"Could not geocode {area} on OpenStreetMap")
                 continue

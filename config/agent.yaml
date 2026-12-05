@@ -26,6 +26,8 @@ search:
   cache_days: 14
 
 discovery:
+  default_country: India        # used for cities not listed in cities.yaml
+  default_country_code: in
   pool_multiplier: 3            # gather ~3x the target before enriching
   max_search_queries: 60
   use_openstreetmap: true

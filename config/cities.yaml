@@ -1,27 +1,41 @@
 # Optional city presets. A city not listed here still works: FieldScout geocodes it
 # with OpenStreetMap Nominatim and searches it as a single area.
 # areas = sub-cities searched separately (more coverage for metro regions).
+# An area can be a plain name or {name, geocode} when the map needs a more specific place name.
 Delhi NCR:
   aliases: [delhi, new delhi, ncr, delhi-ncr, delhi ncr]
   country: India
-  areas: [Delhi, Gurugram, Noida, Ghaziabad, Faridabad]
+  country_code: in
+  areas:
+    - {name: Delhi, geocode: "Delhi, India"}
+    - {name: Gurugram, geocode: "Gurgaon, Haryana"}
+    - {name: Noida, geocode: "Noida, Uttar Pradesh"}
+    - {name: Ghaziabad, geocode: "Ghaziabad, Uttar Pradesh"}
+    - {name: Faridabad, geocode: "Faridabad, Haryana"}
 Hyderabad:
   aliases: [hyderabad, hyd, secunderabad, cyberabad]
   country: India
-  areas: [Hyderabad, Secunderabad]
+  country_code: in
+  areas:
+    - {name: Hyderabad, geocode: "Hyderabad, Telangana"}
+    - {name: Secunderabad, geocode: "Secunderabad, Telangana"}
 Bengaluru:
   aliases: [bangalore, bengaluru, blr]
   country: India
+  country_code: in
   areas: [Bengaluru]
 Mumbai:
   aliases: [mumbai, bombay, navi mumbai, thane]
   country: India
+  country_code: in
   areas: [Mumbai, Navi Mumbai, Thane]
 Pune:
   aliases: [pune]
   country: India
+  country_code: in
   areas: [Pune, Pimpri-Chinchwad]
 Chennai:
   aliases: [chennai, madras]
   country: India
+  country_code: in
   areas: [Chennai]
