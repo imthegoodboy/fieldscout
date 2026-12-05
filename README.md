@@ -130,7 +130,6 @@ config/            everything you'd change per industry/city/org
 tests/             pytest
 ```
 
-## Credits
+## Licence
 
-Built with Claude Code; the LinkedIn sender, exporter and six of the industry profiles were drafted by Mistral
-Vibe sub-agents and reviewed. MIT licence.
+MIT.
