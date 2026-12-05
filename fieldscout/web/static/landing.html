@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FieldScout: find the businesses that will say yes</title>
+  <meta name="description" content="An AI business-development agent: industry and city in, verified ranked prospects with the right decision-maker out, then email and LinkedIn outreach with follow-ups.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/landing.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317212C'/%3E%3Cpath d='M9 23V9h13v3.4h-9.1v2.4h7.9v3.3h-7.9V23z' fill='%23F4C21B'/%3E%3C/svg%3E">
+</head>
+<body class="landing-body">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      <span class="brand-name">FieldScout</span>
+    </div>
+    <nav class="topbar-right" aria-label="Main">
+      <a class="signout" href="https://github.com/imthegoodboy/fieldscout">Code on GitHub</a>
+      <a class="mode" href="/login" id="topSignIn">Sign in</a>
+    </nav>
+  </header>
+
+  <main class="landing">
+    <section class="hero" aria-labelledby="heroTitle">
+      <h1 class="hero-title" id="heroTitle">Give it an industry and a city. Get back the businesses that will say yes.</h1>
+      <p class="hero-lede">FieldScout finds real workshops, labs and factories, traces the one person who can approve a filming visit,
+        ranks them, then sends the first email and LinkedIn note and follows up until someone answers.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="/login">Open the app</a>
+        <a class="btn" href="https://github.com/imthegoodboy/fieldscout">Run it yourself</a>
+      </div>
+
+      <figure class="ticket hero-ticket" aria-label="Latest run">
+        <div class="ticket-head">
+          <div>
+            <p class="hero-ticket-label">Latest run</p>
+            <p class="run-title" id="liveTitle">Repair and Servicing in Delhi NCR</p>
+            <p class="run-status" id="liveStatus">Seven stages from a search box to a call list.</p>
+          </div>
+        </div>
+        <ol class="stages" id="liveStages">
+          <li class="stage" data-state="done"><span class="stage-num">1</span><span class="stage-name">Profile</span><span class="stage-count">what to look for</span></li>
+          <li class="stage" data-state="done"><span class="stage-num">2</span><span class="stage-name">Discover</span><span class="stage-count" data-k="looked_at">web, lists, maps</span></li>
+          <li class="stage" data-state="done"><span class="stage-num">3</span><span class="stage-name">Research</span><span class="stage-count" data-k="researched">websites, LinkedIn</span></li>
+          <li class="stage" data-state="done"><span class="stage-num">4</span><span class="stage-name">Qualify</span><span class="stage-count" data-k="rejected">verify, reject</span></li>
+          <li class="stage" data-state="active"><span class="stage-num">5</span><span class="stage-name">Rank</span><span class="stage-count" data-k="ranked">best first</span></li>
+          <li class="stage" data-state="done"><span class="stage-num">6</span><span class="stage-name">Write</span><span class="stage-count" data-k="messages">email, note, follow-ups</span></li>
+          <li class="stage" data-state="done"><span class="stage-num">7</span><span class="stage-name">Export</span><span class="stage-count">Sheet, XLSX, CSV</span></li>
+        </ol>
+      </figure>
+    </section>
+
+    <section class="block" aria-labelledby="getTitle">
+      <h2 id="getTitle">What comes back for every business</h2>
+      <p class="block-lede">One row per business, ranked from the one to call first. Every row says where each fact came from.</p>
+      <dl class="specimen">
+        <div><dt>Business and website</dt><dd>Its own site or map listing, opened and read by the agent.</dd></div>
+        <div><dt>Type, sites and workers</dt><dd>“Mobile repair chain, 8 outlets, about 40 technicians”, with how the number was estimated.</dd></div>
+        <div><dt>Work we could record</dt><dd>Two or three real tasks, like replacing phone screens or truing bicycle wheels.</dd></div>
+        <div><dt>Person to contact</dt><dd>The owner, founder or workshop head, plus a backup. Left empty when nobody can be traced.</dd></div>
+        <div><dt>Why this one</dt><dd>A line on why it beats the other businesses the agent looked at.</dd></div>
+        <div><dt>First message</dt><dd>A short email and a LinkedIn note written for that business, ready to edit.</dd></div>
+      </dl>
+    </section>
+
+    <section class="block block-split" aria-labelledby="trustTitle">
+      <div>
+        <h2 id="trustTitle">Why the list can be trusted</h2>
+        <p class="block-lede">The model never answers from memory. It only picks facts out of pages the agent fetched, and code checks every pick.</p>
+      </div>
+      <ul class="rules">
+        <li><strong>Names must be on the page.</strong> A business or person is kept only if the name appears in the search result, article, map entry or website it came from.</li>
+        <li><strong>Quotes are checked again.</strong> Branch counts and team sizes need a quote that is found word for word in the page, with the same number.</li>
+        <li><strong>People are tied to the business.</strong> A LinkedIn profile counts only if its own result mentions the business and the profile address matches the name.</li>
+        <li><strong>No proof, no row.</strong> A business without a live website, a map listing or a company page goes to the rejected list with the reason.</li>
+      </ul>
+    </section>
+
+    <section class="block" aria-labelledby="seqTitle">
+      <h2 id="seqTitle">Outreach that stops when they answer</h2>
+      <p class="block-lede">Email goes out through your own Gmail. LinkedIn notes go out from your own logged-in browser, at a human pace.</p>
+      <ol class="timeline">
+        <li><span class="tl-day">Day 0</span><span class="tl-what">Opening email and a LinkedIn connection note</span></li>
+        <li><span class="tl-day">Day 3</span><span class="tl-what">Short follow-up in the same email thread</span></li>
+        <li><span class="tl-day">Day 6</span><span class="tl-what">LinkedIn message, once they've accepted</span></li>
+        <li><span class="tl-day">Day 10</span><span class="tl-what">A polite last email that leaves the door open</span></li>
+      </ol>
+      <p class="block-note">Any reply, a “not interested”, or a bounced email stops the sequence. Test mode sends everything to you instead.</p>
+    </section>
+
+    <section class="block" aria-labelledby="numTitle" id="numbers" hidden>
+      <h2 id="numTitle">The latest run in numbers</h2>
+      <dl class="numbers" id="numList"></dl>
+    </section>
+
+    <section class="block block-close">
+      <h2>Run it for any industry, in any city.</h2>
+      <p class="block-lede">Seven industries ship with it. For a new one, the agent drafts its own targeting profile and saves it for you to review.</p>
+      <pre class="cmd"><code>fieldscout run "Scientific Labs" "Hyderabad"</code></pre>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/imthegoodboy/fieldscout">Get the code</a>
+        <a class="btn" href="/login">Open the app</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="landing-foot">
+    <span>FieldScout is open source under the MIT licence.</span>
+    <a href="https://github.com/imthegoodboy/fieldscout">github.com/imthegoodboy/fieldscout</a>
+  </footer>
+
+  <script>
+    fetch("/api/public/summary").then((r) => r.json()).then((s) => {
+      if (!s.auth) document.querySelectorAll('a[href="/login"]').forEach((a) => { a.href = "/"; });
+      const r = s.run; if (!r) return;
+      document.getElementById("liveTitle").textContent = `${r.industry} in ${r.city}`;
+      document.getElementById("liveStatus").textContent =
+        `${r.ranked} businesses ranked from ${r.looked_at} found` + (r.minutes ? `, in ${Math.max(1, Math.round(r.minutes))} minute${Math.round(r.minutes) > 1 ? "s" : ""}` : "") + ".";
+      const label = { looked_at: `${r.looked_at} found`, researched: `${r.researched} read`, rejected: `${r.rejected} rejected`,
+        ranked: `${r.ranked} ranked`, messages: `${r.messages} messages` };
+      document.querySelectorAll("#liveStages [data-k]").forEach((el) => { el.textContent = label[el.dataset.k]; });
+      const rows = [
+        ["Businesses found", r.looked_at], ["Read in depth", r.researched], ["Rejected for lack of proof or fit", r.rejected],
+        ["Ranked for outreach", r.ranked], ["With a named decision-maker", r.with_contact],
+        ["High / medium / low priority", `${r.priority.High} / ${r.priority.Medium} / ${r.priority.Low}`],
+        ["Model cost for the whole run", `$${Number(r.cost_usd).toFixed(2)}`],
+      ];
+      if (r.minutes) rows.push(["Time from start to sheet", `${Math.round(r.minutes)} min`]);
+      document.getElementById("numList").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+      document.getElementById("numbers").hidden = false;
+    }).catch(() => {});
+  </script>
+</body>
+</html>

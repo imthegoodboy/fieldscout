@@ -72,14 +72,16 @@ def _role(request: Request) -> str | None:
 @app.middleware("http")
 async def access_control(request: Request, call_next):
     path = request.url.path
-    if path.startswith("/static") or path in ("/login", "/healthz"):
+    if path.startswith("/static") or path in ("/login", "/healthz", "/about", "/api/public/summary"):
+        if path == "/api/public/summary":
+            ensure_snapshots()
         return await call_next(request)
     ensure_snapshots()
     role = _role(request)
     if role is None:
         if path.startswith("/api"):
             return JSONResponse({"detail": "Sign in first."}, status_code=401)
-        return RedirectResponse("/login")
+        return RedirectResponse("/about" if path == "/" else "/login")
     if settings.readonly and request.method not in ("GET", "HEAD"):
         return JSONResponse({"detail": "This hosted copy is a read-only showcase. Runs and outreach are done by the "
                                        "FieldScout agent on the operator's computer."}, status_code=403)
@@ -112,6 +114,37 @@ def logout():
     resp = RedirectResponse("/login" if (settings.env("APP_PASSWORD") or settings.env("VIEW_PASSWORD")) else "/")
     resp.delete_cookie(COOKIE)
     return resp
+
+
+@app.get("/about", response_class=HTMLResponse)
+def about() -> str:
+    """Public landing page (no data beyond aggregate numbers)."""
+    return (STATIC / "landing.html").read_text(encoding="utf-8")
+
+
+@app.get("/api/public/summary")
+def public_summary() -> dict:
+    """Aggregate numbers of the latest finished run, for the landing page. No names or contact details."""
+    runs = db.query("SELECT * FROM runs WHERE status = 'done' ORDER BY id DESC LIMIT 1")
+    org = settings.org.get("organisation", "")
+    if not runs:
+        return {"organisation": org, "run": None, "auth": bool(settings.env("APP_PASSWORD") or settings.env("VIEW_PASSWORD"))}
+    r = runs[0]
+    st = run_stats(r["id"])
+    stats = r.get("stats") or {}
+    msgs = db.query("""SELECT COUNT(*) n FROM messages m JOIN companies c ON c.id = m.company_id WHERE c.run_id = ?""", (r["id"],))[0]["n"]
+    types = db.query("""SELECT sub_type, COUNT(*) n FROM companies WHERE run_id = ? AND status = 'ranked'
+                        GROUP BY sub_type ORDER BY n DESC LIMIT 6""", (r["id"],))
+    return {
+        "organisation": org, "auth": bool(settings.env("APP_PASSWORD") or settings.env("VIEW_PASSWORD")),
+        "run": {"industry": r["industry"], "city": r["city"], "target": r["target"],
+                "looked_at": st["companies_looked_at"], "researched": sum(v for k, v in st["by_status"].items() if k != "candidate"),
+                "rejected": st["by_status"].get("dropped", 0) + st["by_status"].get("disqualified", 0),
+                "ranked": st["ranked"], "priority": st["priority"], "with_contact": st["with_named_contact"],
+                "with_verified_contact": st["with_verified_contact"], "messages": msgs,
+                "minutes": stats.get("duration_minutes"), "cost_usd": st["usage"]["cost_usd"], "llm_calls": st["usage"]["calls"],
+                "types": [{"name": t["sub_type"], "n": t["n"]} for t in types if t["sub_type"]]},
+    }
 
 
 @app.get("/healthz")
