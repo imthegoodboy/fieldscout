@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FieldScout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317212C'/%3E%3Cpath d='M9 23V9h13v3.4h-9.1v2.4h7.9v3.3h-7.9V23z' fill='%23F4C21B'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to results</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      <span class="brand-name">FieldScout</span>
+      <span class="brand-org" id="org"></span>
+    </div>
+    <div class="topbar-right">
+      <label class="runpicker">
+        <span class="sr-only">Open a past run</span>
+        <select id="runSelect" aria-label="Open a past run"><option value="">Past runs</option></select>
+      </label>
+      <button class="mode" id="modePill" type="button" aria-haspopup="dialog" aria-controls="setupDialog"></button>
+    </div>
+  </header>
+
+  <form class="command" id="newRunForm" autocomplete="off">
+    <span class="command-word">Find</span>
+    <label class="field field-industry">
+      <span class="sr-only">Industry</span>
+      <input id="industryInput" list="industryList" placeholder="Industry, e.g. Repair and Servicing" required>
+      <datalist id="industryList"></datalist>
+    </label>
+    <span class="command-word">in</span>
+    <label class="field field-city">
+      <span class="sr-only">City</span>
+      <input id="cityInput" list="cityList" placeholder="City, e.g. Delhi NCR" required>
+      <datalist id="cityList"></datalist>
+    </label>
+    <span class="command-word">top</span>
+    <label class="field field-target">
+      <span class="sr-only">Number of businesses</span>
+      <input id="targetInput" type="number" min="5" max="500" value="50" required>
+    </label>
+    <button class="btn btn-primary" type="submit" id="startBtn">Start run</button>
+    <p class="command-hint" id="commandHint">Any industry works. New ones get a targeting profile drafted for you to review in <code>config/industries</code>.</p>
+  </form>
+
+  <main id="main">
+    <section class="empty" id="emptyState" hidden>
+      <h1>Pick an industry and a city to start.</h1>
+      <p>FieldScout searches the web and OpenStreetMap for real businesses, reads their websites, finds the person who can say yes,
+        throws out anything it can't trace to a source, ranks what's left and drafts the first email and LinkedIn note for each.</p>
+      <ol class="empty-steps">
+        <li>Add your Mistral key to <code>.env</code> (only key needed to research).</li>
+        <li>Start a run above. Expect 20–40 minutes for 50 businesses.</li>
+        <li>Review rows, tick the ones you've checked, then send outreach. Test mode sends everything to you.</li>
+      </ol>
+    </section>
+
+    <section class="run" id="runView" hidden>
+      <div class="ticket">
+        <div class="ticket-head">
+          <div>
+            <h1 class="run-title" id="runTitle"></h1>
+            <p class="run-status" id="runStatus"></p>
+          </div>
+          <div class="ticket-actions">
+            <button class="btn" id="stopBtn" type="button" hidden>Stop run</button>
+            <button class="btn" id="resumeBtn" type="button" hidden>Resume run</button>
+          </div>
+        </div>
+        <ol class="stages" id="stages" aria-label="Run progress"></ol>
+        <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Run sections">
+        <button role="tab" class="tab" aria-selected="true" data-tab="prospects" id="tab-prospects">Prospects <span class="tab-count" id="countRanked"></span></button>
+        <button role="tab" class="tab" aria-selected="false" data-tab="outreach" id="tab-outreach">Outreach <span class="tab-count" id="countSent"></span></button>
+        <button role="tab" class="tab" aria-selected="false" data-tab="rejected" id="tab-rejected">Rejected <span class="tab-count" id="countDropped"></span></button>
+        <button role="tab" class="tab" aria-selected="false" data-tab="activity" id="tab-activity">Activity</button>
+        <div class="tabs-tools">
+          <a class="btn btn-quiet" id="dlXlsx" href="#">Download XLSX</a>
+          <a class="btn btn-quiet" id="dlCsv" href="#">CSV</a>
+          <button class="btn" id="sheetBtn" type="button">Write Google Sheet</button>
+        </div>
+      </nav>
+
+      <div class="panel" role="tabpanel" id="panel-prospects" aria-labelledby="tab-prospects">
+        <div class="table-wrap">
+          <table class="grid" id="prospectTable">
+            <thead>
+              <tr>
+                <th scope="col" class="num">#</th>
+                <th scope="col">Business</th>
+                <th scope="col">Sites and workers</th>
+                <th scope="col">Person to contact</th>
+                <th scope="col">First channel</th>
+                <th scope="col">Priority</th>
+                <th scope="col" class="num">Score</th>
+                <th scope="col">Checked</th>
+                <th scope="col">Outreach</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="table-empty" id="prospectEmpty" hidden></p>
+        </div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-outreach" aria-labelledby="tab-outreach" hidden>
+        <form class="outreach-bar" id="outreachForm">
+          <span>Start the sequence for the top</span>
+          <input id="outreachTop" type="number" min="1" max="500" value="5" aria-label="How many businesses">
+          <span>businesses by</span>
+          <label class="check"><input type="checkbox" value="email" checked> email</label>
+          <label class="check"><input type="checkbox" value="linkedin" checked> LinkedIn</label>
+          <button class="btn btn-primary" type="submit">Start outreach</button>
+          <button class="btn" type="button" id="followupBtn">Check replies and send follow-ups</button>
+        </form>
+        <p class="sequence-note" id="sequenceNote"></p>
+        <div class="table-wrap">
+          <table class="grid" id="outreachTable">
+            <thead><tr>
+              <th scope="col" class="num">#</th><th scope="col">Business</th><th scope="col">Step</th><th scope="col">Channel</th>
+              <th scope="col">Status</th><th scope="col">Sent to</th><th scope="col">When</th><th scope="col">Proof or error</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="table-empty" id="outreachEmpty" hidden>No outreach yet. Start the sequence above, or open a business and send its first message.</p>
+        </div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-rejected" aria-labelledby="tab-rejected" hidden>
+        <p class="panel-intro">Businesses the agent looked at and threw out. Anything it could not trace to a real source lands here instead of in your list.</p>
+        <div class="table-wrap">
+          <table class="grid" id="rejectedTable">
+            <thead><tr><th scope="col">Business</th><th scope="col">Type</th><th scope="col">Why it was rejected</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" hidden>
+        <ol class="log" id="log" aria-live="polite"></ol>
+      </div>
+    </section>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-label="Business details" hidden>
+    <div class="drawer-inner" id="drawerBody"></div>
+  </aside>
+
+  <dialog class="setup" id="setupDialog" aria-labelledby="setupTitle">
+    <h2 id="setupTitle">Setup</h2>
+    <ul class="setup-list" id="setupList"></ul>
+    <p class="setup-note">Keys live in <code>.env</code> in the project folder. Edit it, then reopen this panel. Commands: <code>fieldscout connect-gmail</code>, <code>fieldscout linkedin-login</code>, <code>fieldscout doctor</code>.</p>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
