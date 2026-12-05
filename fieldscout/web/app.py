@@ -17,6 +17,30 @@ from ..pipeline import STAGES, create_run, export_run, request_stop, run_stats, 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="FieldScout", docs_url="/api/docs")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+_snapshots_lock = threading.Lock()
+_snapshots_checked = False
+
+
+def ensure_snapshots() -> None:
+    """Showcase deployments ship finished runs as JSON snapshots; load them into an empty database once.
+    Done lazily on the first request because serverless hosts may skip ASGI startup events."""
+    global _snapshots_checked
+    if _snapshots_checked:
+        return
+    with _snapshots_lock:
+        if _snapshots_checked:
+            return
+        folder = settings.path(settings.env("FIELDSCOUT_SNAPSHOT_DIR") or "snapshots")
+        if folder.exists() and not db.query("SELECT id FROM runs LIMIT 1"):
+            import json
+
+            from ..snapshot import import_snapshot
+
+            for f in sorted(folder.glob("*.json")):
+                import_snapshot(json.loads(f.read_text(encoding="utf-8")))
+        _snapshots_checked = True
 _jobs_lock = threading.Lock()
 _jobs: dict[str, dict] = {}
 
@@ -50,11 +74,15 @@ async def access_control(request: Request, call_next):
     path = request.url.path
     if path.startswith("/static") or path in ("/login", "/healthz"):
         return await call_next(request)
+    ensure_snapshots()
     role = _role(request)
     if role is None:
         if path.startswith("/api"):
             return JSONResponse({"detail": "Sign in first."}, status_code=401)
         return RedirectResponse("/login")
+    if settings.readonly and request.method not in ("GET", "HEAD"):
+        return JSONResponse({"detail": "This hosted copy is a read-only showcase. Runs and outreach are done by the "
+                                       "FieldScout agent on the operator's computer."}, status_code=403)
     if role == "viewer" and request.method not in ("GET", "HEAD"):
         return JSONResponse({"detail": "This is a read-only login. Sign in with the admin password to make changes."}, status_code=403)
     request.state.role = role
@@ -101,7 +129,8 @@ def index() -> str:
 def meta(request: Request) -> dict:
     settings.reload()
     return {
-        "role": getattr(request.state, "role", "admin"),
+        "role": "viewer" if settings.readonly else getattr(request.state, "role", "admin"),
+        "readonly": settings.readonly,
         "auth": bool(settings.env("APP_PASSWORD") or settings.env("VIEW_PASSWORD")),
         "industries": list_industries(),
         "cities": list((settings.cities or {}).keys()),

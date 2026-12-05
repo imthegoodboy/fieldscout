@@ -582,7 +582,7 @@ def export_all(rows: list[dict], basename: str, title: str, summary: dict | None
     Returns:
         ``{"csv", "xlsx", "sheet_url", "sheet_error"}`` — paths as strings.
     """
-    directory = settings.path(settings.get("export.directory", "exports"))
+    directory = settings.export_dir
     directory.mkdir(parents=True, exist_ok=True)
 
     csv_path = to_csv(rows, directory / f"{basename}.csv")

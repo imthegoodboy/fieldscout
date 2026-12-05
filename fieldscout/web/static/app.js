@@ -55,7 +55,7 @@ async function loadMeta() {
   if (!h.llm) $("#commandHint").innerHTML = "Add <code>MISTRAL_API_KEY</code> to <code>.env</code> before starting a run.";
   document.body.dataset.role = m.role;
   $("#signOut").hidden = !m.auth;
-  if (m.role === "viewer") pill.textContent = "Read-only access";
+  if (m.role === "viewer") pill.textContent = m.readonly ? "Read-only showcase" : "Read-only access";
 }
 
 async function loadRuns(selectId) {

@@ -9,13 +9,14 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 ROOT = Path(os.environ.get("FIELDSCOUT_HOME", Path(__file__).resolve().parent.parent))
 CONFIG_DIR = Path(os.environ.get("FIELDSCOUT_CONFIG", ROOT / "config"))
 INDUSTRY_DIR = CONFIG_DIR / "industries"
 
 load_dotenv(ROOT / ".env", override=False)
+_env_file_seen: dict = dict(dotenv_values(ROOT / ".env")) if (ROOT / ".env").exists() else {}
 
 
 def load_yaml(path: Path) -> Any:
@@ -72,8 +73,16 @@ class Settings:
         return node
 
     def reload(self) -> None:
+        """Re-read YAML and apply values that were *edited* in .env since last read.
+        Variables set by the real environment (hosting platform, tests) are never clobbered."""
+        global _env_file_seen
         self._cache.clear()
-        load_dotenv(self.root / ".env", override=True)
+        path = self.root / ".env"
+        current = dict(dotenv_values(path)) if path.exists() else {}
+        for k, v in current.items():
+            if v is not None and _env_file_seen.get(k) != v:
+                os.environ[k] = v
+        _env_file_seen = current
 
     # ---- environment ------------------------------------------------
     @staticmethod
@@ -91,9 +100,18 @@ class Settings:
 
     @property
     def db_path(self) -> Path:
-        p = self.path(self.get("storage.database", "data/fieldscout.db"))
+        p = self.path(self.env("FIELDSCOUT_DB") or self.get("storage.database", "data/fieldscout.db"))
         p.parent.mkdir(parents=True, exist_ok=True)
         return p
+
+    @property
+    def readonly(self) -> bool:
+        """Hosted showcase mode: browse results, change nothing (e.g. on serverless hosts)."""
+        return _truthy(self.env("FIELDSCOUT_READONLY"))
+
+    @property
+    def export_dir(self) -> Path:
+        return self.path(self.env("FIELDSCOUT_EXPORT_DIR") or self.get("export.directory", "exports"))
 
     @property
     def sender(self) -> dict:
