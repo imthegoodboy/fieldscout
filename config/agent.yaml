@@ -1,0 +1,133 @@
+# FieldScout agent settings. Secrets go in .env, never here.
+
+llm:
+  provider: mistral
+  model: mistral-medium-latest        # reasoning: qualification, ranking, writing
+  fast_model: mistral-small-latest    # bulk extraction from search results / pages
+  temperature: 0.2
+  max_requests_per_second: 1.0
+  max_retries: 5
+  timeout_seconds: 90
+  # USD per million tokens, used only for the cost report.
+  prices_per_million_tokens:
+    mistral-medium-latest: {input: 0.4, output: 2.0}
+    mistral-small-latest: {input: 0.1, output: 0.3}
+    mistral-large-latest: {input: 2.0, output: 6.0}
+
+search:
+  # Providers are tried in order; free ones need no key.
+  #   ddgs        - DuckDuckGo/Bing/Brave meta-search (free)
+  #   serper      - Google results via serper.dev (needs SERPER_API_KEY)
+  #   mistral_web - Mistral built-in web search (uses MISTRAL_API_KEY, paid per call)
+  providers: [ddgs, mistral_web]
+  region: in-en
+  results_per_query: 10
+  min_interval_seconds: 1.2
+  cache_days: 14
+
+discovery:
+  pool_multiplier: 3            # gather ~3x the target before enriching
+  max_search_queries: 60
+  use_openstreetmap: true
+  osm_max_results_per_area: 120
+  read_listicle_pages: true      # open "top 10 ..." blog pages and extract named businesses
+  max_listicle_pages: 12
+  # Domains that are directories / marketplaces / social sites, never a business's own site.
+  directory_domains:
+    - justdial.com
+    - indiamart.com
+    - sulekha.com
+    - tradeindia.com
+    - urbancompany.com
+    - quikr.com
+    - olx.in
+    - yelp.com
+    - facebook.com
+    - instagram.com
+    - youtube.com
+    - linkedin.com
+    - twitter.com
+    - x.com
+    - google.com
+    - wikipedia.org
+    - amazon.in
+    - flipkart.com
+    - zomato.com
+    - magicpin.in
+    - nearbuy.com
+    - asklaila.com
+    - grotal.com
+    - tripadvisor.in
+    - quora.com
+    - reddit.com
+    - glassdoor.co.in
+    - ambitionbox.com
+    - naukri.com
+    - indeed.com
+    - zaubacorp.com
+    - tofler.in
+    - crunchbase.com
+    - tracxn.com
+    - medium.com
+
+enrich:
+  max_companies: 110             # how many candidates get a full website read
+  max_pages_per_site: 6
+  page_keywords: [about, team, leadership, founder, contact, branch, location, store, centre, center, outlet, service, career, workshop]
+  max_chars_per_page: 6000
+  parallel_workers: 3
+  http_timeout_seconds: 20
+
+people:
+  search_linkedin: true
+  max_linkedin_queries_per_company: 2
+  allow_email_pattern_guess: false   # never send to guessed addresses unless you turn this on
+
+scoring:
+  # Weighted sum of 0..1 sub-scores -> final score 0..100.
+  weights:
+    hands_on_skill: 0.30
+    scale: 0.25
+    decision_speed: 0.20
+    contactability: 0.15
+    evidence: 0.10
+  priority_thresholds:
+    high: 70
+    medium: 50
+  drop_unverified_companies: true
+
+outreach:
+  # Sequence per business. day = days after the first touch.
+  sequence:
+    - {step: 1, day: 0, channel: email, kind: opening}
+    - {step: 1, day: 0, channel: linkedin, kind: connection_note}
+    - {step: 2, day: 3, channel: email, kind: followup}
+    - {step: 3, day: 6, channel: linkedin, kind: followup_dm}
+    - {step: 4, day: 10, channel: email, kind: final}
+  stop_on_reply: true
+  opt_out_keywords: [unsubscribe, not interested, stop, remove me, "no thanks", "don't contact"]
+  daily_limits: {email: 40, linkedin: 15}
+  send_window_hours: [9, 19]     # local time, Mon-Sat
+  send_days: [0, 1, 2, 3, 4, 5]  # 0 = Monday
+  timezone: Asia/Kolkata
+  min_gap_seconds: {email: 40, linkedin: 90}
+  jitter_seconds: 30
+  respect_send_window_in_test_mode: false
+
+composio:
+  toolkit: gmail
+  tools:
+    send: GMAIL_SEND_EMAIL
+    reply: GMAIL_REPLY_TO_THREAD
+    fetch_thread: GMAIL_FETCH_MESSAGE_BY_THREAD_ID
+    fetch: GMAIL_FETCH_EMAILS
+    profile: GMAIL_GET_PROFILE
+  skip_version_check: true
+
+export:
+  directory: exports
+  sheet_title: "FieldScout - {industry} - {city}"
+  rows: 50
+
+storage:
+  database: data/fieldscout.db

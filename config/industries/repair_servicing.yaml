@@ -1,0 +1,105 @@
+# Industry profile — the only industry-specific input FieldScout needs.
+# Add a new industry by copying this file, or run:
+#   fieldscout profile "<Industry name>"      (the agent drafts one with the LLM for you to review)
+name: Repair and Servicing
+slug: repair_servicing
+aliases: [repair, servicing, repair and servicing, repair & servicing, service centres]
+description: >
+  Workshops where technicians physically repair, service or refurbish products:
+  phones, laptops, appliances, two-wheelers, bicycles, watches, shoes, laundry,
+  and medical equipment. Ideal targets are multi-branch chains or large central
+  repair/refurbishment hubs run by an owner or founder who can say yes quickly.
+
+# Sub-types we target. weight = how good the hands-on work is for recording (0..1).
+# keywords drive web search; osm_tags drive OpenStreetMap discovery; tasks seed the
+# "hands-on work we could record" column (the agent tailors them per business).
+subtypes:
+  - name: mobile & electronics repair chain
+    weight: 1.0
+    keywords: [mobile repair chain, smartphone repair service centre, chip level mobile repair, laptop repair service centre]
+    osm_tags: ["craft=electronics_repair", "shop=mobile_phone_repair"]
+    tasks: [replacing phone screens and batteries, micro-soldering logic boards, diagnosing and repairing charging ports]
+  - name: device refurbisher
+    weight: 1.0
+    keywords: [refurbished mobile phones company, laptop refurbishment centre, device refurbishment facility]
+    osm_tags: []
+    tasks: [disassembling and grading devices, replacing faulty parts, testing and re-assembling refurbished units]
+  - name: home appliance repair service
+    weight: 0.9
+    keywords: [appliance repair service company, AC repair service company, washing machine repair service centre, refrigerator repair service]
+    osm_tags: ["craft=hvac", "craft=electrician"]
+    tasks: [servicing split AC units, replacing washing-machine motors and drums, recharging refrigerant gas]
+  - name: two-wheeler service centre
+    weight: 0.95
+    keywords: [two wheeler service centre, bike service centre chain, motorcycle workshop, EV scooter service centre]
+    osm_tags: ["shop=motorcycle_repair", "shop=motorcycle"]
+    tasks: [engine oil and filter change, brake and clutch adjustment, chain cleaning and tensioning]
+  - name: car service workshop chain
+    weight: 0.85
+    keywords: [car service workshop chain, multi brand car workshop, car repair garage chain]
+    osm_tags: ["shop=car_repair"]
+    tasks: [brake pad replacement, engine diagnostics and tune-up, denting and painting panels]
+  - name: medical equipment repair
+    weight: 1.0
+    keywords: [medical equipment repair service, biomedical equipment service company, hospital equipment maintenance company]
+    osm_tags: []
+    tasks: [calibrating patient monitors, repairing ultrasound probes, servicing ventilators and infusion pumps]
+  - name: bicycle repair shop
+    weight: 0.7
+    keywords: [bicycle repair shop, cycle service centre]
+    osm_tags: ["shop=bicycle"]
+    tasks: [truing wheels, replacing gear cables and derailleurs, fixing punctures and brakes]
+  - name: watch & shoe repair
+    weight: 0.6
+    keywords: [watch repair centre, shoe repair service chain]
+    osm_tags: ["craft=watchmaker", "craft=shoemaker", "shop=shoe_repair"]
+    tasks: [replacing watch movements and batteries, resoling and stitching shoes, polishing and restoring leather]
+  - name: laundry & dry cleaning chain
+    weight: 0.45
+    keywords: [laundry chain, dry cleaning chain outlets]
+    osm_tags: ["shop=dry_cleaning", "shop=laundry"]
+    tasks: [stain treatment by hand, steam pressing garments, sorting and folding by fabric type]
+
+# Web-search query templates. {kw} = a sub-type keyword, {area} = city or area.
+search_queries:
+  - "{kw} {area}"
+  - "{kw} {area} branches"
+  - "best {kw} in {area}"
+  - "{kw} company {area} founder"
+
+# Titles of people who can approve a 1-2 day filming visit, most decisive first.
+decision_maker_titles:
+  - Founder
+  - Co-Founder
+  - Owner
+  - Proprietor
+  - Managing Director
+  - CEO
+  - Director
+  - Partner
+  - Head of Operations
+  - Operations Manager
+  - Service Head
+  - Workshop Manager
+  - Branch Manager
+
+# Businesses to drop even if they look relevant.
+exclude_if:
+  - pure retail / sales outlets that do no repair work on site
+  - online-only marketplaces or aggregators with no workshop of their own
+  - corporate head offices of global brands (approval takes months)
+  - spare-parts wholesalers and distributors
+  - training institutes (trainees, not real workers)
+
+# How to estimate the number of hands-on workers when no number is published.
+workers_heuristic: >
+  A small single repair shop has 2-4 technicians; a chain outlet or authorised
+  service centre 4-10; a central repair or refurbishment hub 20-150. Multiply by
+  the number of branches. Prefer published numbers (website, LinkedIn employee
+  range, job posts) over the heuristic and say which you used.
+
+# Extra guidance for the LLM when judging fit.
+fit_notes: >
+  Board-level electronics repair, refurbishment lines and medical-equipment
+  servicing are the most valuable footage. Chains with many branches or one big
+  workshop beat single small shops. Owner-run businesses decide fastest.

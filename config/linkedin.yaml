@@ -1,0 +1,31 @@
+# LinkedIn browser-automation settings. LinkedIn has no public messaging API,
+# so FieldScout drives a real, logged-in browser (Playwright) like a person would.
+# Selectors live here (not in code) because LinkedIn changes its UI often.
+profile_dir: data/linkedin_browser
+screenshots_dir: data/linkedin_shots
+headless: false
+slow_mo_ms: 60
+navigation_timeout_ms: 45000
+action_delay_seconds: [2.0, 5.0]   # random human-like pause between actions
+connection_note_max_chars: 300
+
+urls:
+  login: https://www.linkedin.com/login
+  feed: https://www.linkedin.com/feed/
+
+# Accessible names / text used to find controls (regex, case-insensitive).
+labels:
+  message_button: "^Message"
+  connect_button: "^(Connect|Invite .* to connect)"
+  more_button: "^More( actions)?$"
+  add_note_button: "^Add a note"
+  send_invite_button: "^(Send|Send invitation|Send now)$"
+  pending_button: "^Pending"
+  send_message_button: "^Send$"
+
+selectors:
+  profile_top_card: "main section"
+  message_box: "div.msg-form__contenteditable[contenteditable='true']"
+  note_textarea: "textarea[name='message'], textarea#custom-message"
+  close_conversation: "button[data-control-name='overlay.close_conversation_window'], button.msg-overlay-bubble-header__control--close"
+  logged_in_marker: "img.global-nav__me-photo, .global-nav__me"

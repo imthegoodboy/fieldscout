@@ -1,0 +1,38 @@
+# Who is doing the outreach and what we are asking for.
+# Change this file to reuse FieldScout for a different organisation or offer.
+organisation: Human Archive
+website: https://humanarchive.ai
+one_liner: >
+  We record video of real, skilled hands-on work from the worker's own point of
+  view to teach AI and robots how people actually do their jobs.
+
+# What we ask the business for.
+ask:
+  what: >
+    Host a short deployment: our team visits for 1-2 days, workers wear a small
+    camera on a cap (sometimes on the wrist) while doing their normal tasks.
+  benefits:
+    - the business is paid for every hour we record
+    - work continues exactly as usual, nothing is staged
+    - no setup needed from their side; we bring everything
+  call_to_action: a quick 10-minute call this week
+
+# What makes a business a good fit (used by the LLM when ranking).
+good_fit:
+  - "Skilled, hands-on work: people using their hands and tools on a real task. Desk work and simple picking/packing are not useful."
+  - "Real workers doing their real job, not staged and not trainees acting it out."
+  - "Enough people and enough work: bigger sites or chains with many branches give far more recordable hours."
+  - "Can say yes fast: one owner or manager who can decide this week beats a large company needing a month of approvals."
+
+# Rules every outgoing message must follow.
+message_rules:
+  - Plain language, no buzzwords, no hype.
+  - Email body at most 6 short lines (about 90 words). LinkedIn connection note at most 280 characters.
+  - Mention one or two of the specific hands-on tasks this business does.
+  - Say clearly that the business is paid and that work continues as normal.
+  - Only use facts that appear in the research notes. Never invent numbers, clients or names.
+  - One clear ask (the call to action). No attachments, no links other than the website.
+  - Address the person by first name if known, otherwise use a neutral greeting.
+  - End emails with the sender signature and a one-line opt-out ("Reply 'no' and I won't follow up.").
+
+language: English
