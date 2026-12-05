@@ -51,6 +51,14 @@ def _tag_filter(tag: str) -> str:
     return f'["{tag.strip()}"]'
 
 
+def matches(tags: dict, tag: str) -> bool:
+    """Does an OSM element's tag dict satisfy 'key=value' (or bare 'key')?"""
+    if "=" in tag:
+        k, v = (x.strip() for x in tag.split("=", 1))
+        return tags.get(k) == v
+    return tag.strip() in tags
+
+
 def query_tags(tags: list[str], bbox: list[float], limit: int = 200) -> list[dict]:
     """Named OSM features matching any tag inside bbox."""
     if not tags:
@@ -93,7 +101,7 @@ def query_tags(tags: list[str], bbox: list[float], limit: int = 200) -> list[dic
             "lat": lat, "lon": lon,
             "osm_url": f"https://www.openstreetmap.org/{el['type']}/{el['id']}",
             "maps_url": f"https://www.google.com/maps/search/?api=1&query={lat},{lon}" if lat and lon else "",
-            "tags": {k: v for k, v in t.items() if k in ("shop", "craft", "amenity", "healthcare", "industrial", "office", "brand", "operator", "opening_hours")},
+            "tags": t,
         })
     db.cache_set(key, out)
     return out

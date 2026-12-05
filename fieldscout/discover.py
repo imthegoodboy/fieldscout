@@ -253,14 +253,15 @@ def discover(run_id: int, profile: dict, city: dict, target: int, log: Log, shou
                 log(f"Could not geocode {area} on OpenStreetMap")
                 continue
             n_before = len(pool.items)
-            for sub, tags in tags_by_sub.items():
-                for el in osm.query_tags(tags, g["bbox"], limit):
-                    if not el["name"]:
-                        continue
-                    pool.add(el["brand"] or el["name"], website=el["website"], subtype=sub, maps_url=el["maps_url"],
-                             address=el["address"] or area, phone=el["phone"], email=el["email"],
-                             source={"url": el["osm_url"], "kind": "openstreetmap", "note": el["address"] or area},
-                             signal={"osm": True})
+            all_tags = sorted({t for tags in tags_by_sub.values() for t in tags})
+            for el in osm.query_tags(all_tags, g["bbox"], limit):  # one query per area, mapped back to sub-types
+                if not el["name"]:
+                    continue
+                sub = next((s_ for s_, tags in tags_by_sub.items() if any(osm.matches(el["tags"], t) for t in tags)), "")
+                pool.add(el["brand"] or el["name"], website=el["website"], subtype=sub, maps_url=el["maps_url"],
+                         address=el["address"] or area, phone=el["phone"], email=el["email"],
+                         source={"url": el["osm_url"], "kind": "openstreetmap", "note": el["address"] or area},
+                         signal={"osm": True})
             log(f"OpenStreetMap {area}: +{len(pool.items) - n_before} businesses")
 
     items = list(pool.items.values())
