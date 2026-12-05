@@ -201,9 +201,7 @@ def scene_actions(t: Tour) -> dict:
         p.keyboard.type("\n\nHappy to work around your busiest hours.", delay=35); time.sleep(0.5)
         t.click("[data-save]"); time.sleep(1.5)
         cb = p.locator(".drawer input[data-check]").first
-        cb.scroll_into_view_if_needed(); t.point(".drawer input[data-check]")
-        if not cb.is_checked():
-            cb.click()
+        cb.scroll_into_view_if_needed(); t.point(".drawer input[data-check]")  # point only: ticking is the reviewer's job
         time.sleep(1.5)
 
     def send():
@@ -274,6 +272,14 @@ def main() -> None:
         durations[sid] = tts(text, work / f"{sid}.wav", args.voice)
     print("narration seconds:", round(sum(durations.values()), 1))
 
+    # The tour edits one real message to show editing; remember the originals and restore them afterwards.
+    from fieldscout import db
+    top = next(iter(db.companies_for_run(args.run, statuses=["ranked"])), None)
+    saved = None
+    if top:
+        saved = {"edited_by_hand": top.get("edited_by_hand"), "checked": top.get("checked_by_human"),
+                 "messages": {m["id"]: (m["subject"], m["body"]) for m in db.messages_for(top["id"]) if m["status"] != "sent"}}
+
     offsets: dict[str, float] = {}
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -308,6 +314,14 @@ def main() -> None:
         video_path = page.video.path()
         ctx.close(); browser.close()
     print("recorded seconds:", round(total, 1))
+    sent = top and any(m["status"] == "sent" for m in db.messages_for(top["id"]))
+    if top and saved and not sent:  # if the edited email was really sent, the "edited by hand" mark is the truth: keep it
+        db.update("companies", top["id"], {"edited_by_hand": saved["edited_by_hand"] or "", "checked_by_human": saved["checked"] or 0})
+        for mid, (subj, body) in saved["messages"].items():
+            m = db.get("messages", mid)
+            if m and m["status"] != "sent":
+                db.update("messages", mid, {"subject": subj, "body": body})
+        print("restored the demo edit")
 
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     inputs, filters = [], []

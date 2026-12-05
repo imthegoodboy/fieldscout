@@ -203,11 +203,31 @@ def refresh_contacts(run_id: int, log: Callable[[str], None] = print) -> dict:
     weights = settings.get("scoring.weights", {})
     th = settings.get("scoring.priority_thresholds", {"high": 70, "medium": 50})
     stats = {"checked": 0, "found": 0}
-    try:
-        for c in db.companies_for_run(run_id, statuses=["ranked", "qualified"]):
-            before = next((k["name"] for k in db.contacts_for(c["id"]) if k["role"] == "primary"), None)
-            stats["checked"] += 1
+    from .research import can_decide
+
+    def needs_retry(c: dict) -> bool:
+        p = next((k for k in db.contacts_for(c["id"]) if k["role"] == "primary"), None)
+        return p is None or can_decide(p.get("title") or "", profile) is False
+
+    pool = db.companies_for_run(run_id, statuses=["ranked", "qualified"])
+    todo = [c for c in pool if needs_retry(c)]
+    before = {c["id"]: next((k["name"] for k in db.contacts_for(c["id"]) if k["role"] == "primary"), None) for c in todo}
+    log(f"Retrying decision-maker search for {len(todo)} of {len(pool)} businesses")
+
+    def _one(c: dict) -> None:
+        tok = llm.current_run.set(run_id)
+        try:
             retry_contacts(c, profile, log)
+        except Exception as e:
+            log(f"{c['name']}: retry failed ({e})")
+        finally:
+            llm.current_run.reset(tok)
+
+    try:
+        with ThreadPoolExecutor(max_workers=int(settings.get("enrich.parallel_workers", 5))) as ex:
+            list(ex.map(_one, todo))
+        for c in pool:  # re-score everyone (contactability may have changed)
+            stats["checked"] += 1
             contacts = db.contacts_for(c["id"])
             after = next((k["name"] for k in contacts if k["role"] == "primary"), None)
             parts = dict(c.get("scores") or {})
@@ -216,10 +236,10 @@ def refresh_contacts(run_id: int, log: Callable[[str], None] = print) -> dict:
             prio = "High" if total >= th.get("high", 70) else "Medium" if total >= th.get("medium", 50) else "Low"
             db.update("companies", c["id"], {"scores": parts, "score": total, "priority": prio,
                                              "first_channel": first_channel(c, contacts)})
-            if after != before:
-                if after and not before:
+            if c["id"] in before and after != before[c["id"]]:
+                if after and not before[c["id"]]:
                     stats["found"] += 1
-                log(f"{c['name']}: contact {before or 'none'} -> {after or 'none'}")
+                log(f"{c['name']}: contact {before[c['id']] or 'none'} -> {after or 'none'}")
                 if c["status"] == "ranked" and c.get("outreach_status") == "not_started":
                     compose_for(db.get("companies", c["id"]), log)
         rank_and_explain(run_id, int(run["target"]), log)
@@ -257,7 +277,11 @@ def run_stats(run_id: int) -> dict:
 def _fmt_contact(c: dict | None) -> str:
     if not c:
         return ""
+    from .research import can_decide
+
     s = c["name"] + (f" — {c['title']}" if c.get("title") else "")
+    if can_decide(c.get("title") or "", {}) is None:
+        s += " (role not stated in source)"
     if not c.get("verified"):
         s += " (unverified)"
     return s

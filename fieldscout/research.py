@@ -234,19 +234,35 @@ for larger ones. Choose ONLY from the candidate ids given. Prefer verified candi
 Return JSON: {"primary": <id or null>, "backup": <id or null>, "reason": "short"}"""
 
 
-def can_decide(title: str, profile: dict) -> bool:
-    """The main contact must hold a role that can approve a visit (owner, founder, manager...)."""
+def can_decide(title: str, profile: dict) -> bool | None:
+    """True: role can approve a visit (owner, founder, manager...). False: a stated role that can't (technician,
+    engineer...). None: the source states no role at all."""
     t = set(fold(title or "").split())
-    words = {w for x in profile.get("decision_maker_titles", []) + settings.get("people.decision_role_words", [])
-             for w in fold(x).split() if len(w) > 1}
-    return bool(t & words)
+    decision = {w for x in profile.get("decision_maker_titles", []) + settings.get("people.decision_role_words", [])
+                for w in fold(x).split() if len(w) > 1}
+    if t & decision:
+        return True
+    staff = {w for x in settings.get("people.staff_role_words", []) for w in fold(x).split() if len(w) > 1}
+    other_roles = {"engineer", "technician", "executive", "intern", "analyst", "developer", "associate", "assistant",
+                   "trainee", "student", "consultant", "designer", "accountant", "operator", "agent", "specialist"}
+    return False if t & (staff | other_roles) else None
 
 
 def choose_contacts(company: dict, candidates: list[dict], profile: dict) -> tuple[int | None, int | None]:
+    """LLM proposes; rules make sure the main contact can approve a visit (stated decision role first,
+    then a verified person whose role the source doesn't state; never someone with a non-deciding role)."""
+    if not candidates:
+        return None, None
     p, b = _choose_contacts(company, candidates, profile)
-    if p is not None and not can_decide(candidates[p].get("title", ""), profile):
-        p, b = (b, None) if b is not None and can_decide(candidates[b].get("title", ""), profile) else (None, p)
-    return p, b
+    order = [i for i in (p, b) if i is not None] + [i for i in range(len(candidates)) if i not in (p, b)]
+    deciders = [i for i in order if can_decide(candidates[i].get("title", ""), profile) is True]
+    unknown = [i for i in order if can_decide(candidates[i].get("title", ""), profile) is None and candidates[i].get("verified")]
+    ranked = deciders + unknown
+    if not ranked:
+        return None, (p if p is not None else None)
+    primary = ranked[0]
+    backup = ranked[1] if len(ranked) > 1 else next((i for i in order if i != primary), None)
+    return primary, backup
 
 
 def _choose_contacts(company: dict, candidates: list[dict], profile: dict) -> tuple[int | None, int | None]:
