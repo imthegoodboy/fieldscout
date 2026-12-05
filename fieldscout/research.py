@@ -170,7 +170,7 @@ def linkedin_company_size(company: dict, generic: set[str], log: Log | None = No
 def linkedin_people(company: dict, profile: dict, generic: set[str], log: Log | None = None) -> list[dict]:
     """Find decision-makers via search results that point at linkedin.com/in/ profiles."""
     titles = profile.get("decision_maker_titles") or ["Founder", "Owner", "Director"]
-    top, mid = titles[:4], titles[4:9]
+    top, mid = titles[:6], titles[6:9]
     queries = [f'site:linkedin.com/in "{company["name"]}" {" OR ".join(top)}']
     if mid:
         queries.append(f'site:linkedin.com/in "{company["name"]}" {company["city"]} {" OR ".join(mid[:3])}')

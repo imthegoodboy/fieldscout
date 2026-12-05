@@ -21,7 +21,8 @@ search:
   #   mistral_web - Mistral built-in web search (uses MISTRAL_API_KEY, paid per call)
   providers: [ddgs, mistral_web]
   region: in-en
-  ddgs_backends: [auto, duckduckgo, brave, bing]   # rotated when one engine returns nothing
+  ddgs_backends: [auto, duckduckgo]   # rotated when one engine returns nothing
+  paid_fallback_for_site_queries: false   # don't spend Mistral web-search calls on site:linkedin.com lookups
   results_per_query: 10
   min_interval_seconds: 1.2
   cache_days: 14
@@ -74,16 +75,16 @@ discovery:
     - medium.com
 
 enrich:
-  max_companies: 110             # how many candidates get a full website read
-  max_pages_per_site: 6
+  max_companies: 90              # how many candidates get a full website read
+  max_pages_per_site: 5
   page_keywords: [about, team, leadership, founder, contact, branch, location, store, centre, center, outlet, service, career, workshop]
   max_chars_per_page: 6000
-  parallel_workers: 3
-  http_timeout_seconds: 20
+  parallel_workers: 5
+  http_timeout_seconds: 15
 
 people:
   search_linkedin: true
-  max_linkedin_queries_per_company: 2
+  max_linkedin_queries_per_company: 1
   allow_email_pattern_guess: false   # never send to guessed addresses unless you turn this on
   # A person found on a website counts as staff only if their title has one of these words
   # (or a word from the industry's decision_maker_titles) and none of the non-staff words.

@@ -39,7 +39,7 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("FIELDSCOUT_HOME", str(ROOT))
 os.environ.setdefault("FIELDSCOUT_READONLY", "1")
@@ -50,10 +50,8 @@ os.environ.setdefault("FIELDSCOUT_SNAPSHOT_DIR", str(ROOT / "snapshots"))
 from fieldscout.web.app import app  # noqa: E402
 '''
 
-VERCEL_JSON = {
-    "rewrites": [{"source": "/(.*)", "destination": "/api/index"}],
-    "functions": {"api/index.py": {"maxDuration": 30, "includeFiles": "{fieldscout,config,snapshots}/**"}},
-}
+# Vercel runs FastAPI natively from a root index.py (original request paths are preserved).
+VERCEL_JSON = {"framework": "fastapi"}
 
 
 def ensure_passwords() -> dict:
@@ -82,8 +80,8 @@ def stage(run_ids: list[int]) -> None:
     BUILD.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "fieldscout", BUILD / "fieldscout", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copytree(ROOT / "config", BUILD / "config")
-    (BUILD / "api").mkdir(exist_ok=True)
-    (BUILD / "api" / "index.py").write_text(ENTRY, encoding="utf-8")
+    shutil.rmtree(BUILD / "api", ignore_errors=True)
+    (BUILD / "index.py").write_text(ENTRY, encoding="utf-8")
     (BUILD / "requirements.txt").write_text(REQUIREMENTS, encoding="utf-8")
     (BUILD / "vercel.json").write_text(json.dumps(VERCEL_JSON, indent=2), encoding="utf-8")
     (BUILD / ".vercelignore").write_text("__pycache__\n*.pyc\n.env\n", encoding="utf-8")
@@ -115,8 +113,7 @@ def main() -> None:
     vercel("link", "--yes", "--project", args.project)
     env = {**pw, "SECURE_COOKIES": "1", "TEST_MODE": "true"}
     for key, value in env.items():
-        vercel("env", "rm", key, "production", "--yes", check=False)
-        vercel("env", "add", key, "production", stdin=value)
+        vercel("env", "add", key, "production", "--force", "--yes", stdin=value)
     out = vercel("deploy", "--prod", "--yes")
     urls = re.findall(r"https://[\w.-]+\.vercel\.app", out)
     print(out[-600:])

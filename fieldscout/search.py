@@ -42,7 +42,7 @@ def _ddgs(query: str, n: int) -> list[dict]:
         except Exception as e:  # "No results found" or rate limit
             if "no results" not in str(e).lower():
                 failures += 1
-                time.sleep(2 * failures)
+                time.sleep(1.5 * failures)
             continue
         if raw:
             return [{"title": r.get("title", ""), "url": r.get("href", ""), "snippet": r.get("body", ""), "provider": "ddgs"} for r in raw]
@@ -77,6 +77,8 @@ def search(query: str, n: int | None = None, providers: list[str] | None = None)
     """Return [{title, url, snippet, provider}] — first provider that yields results wins. Cached."""
     n = n or int(settings.get("search.results_per_query", 10))
     providers = providers or settings.get("search.providers", ["ddgs"])
+    if "site:" in query and not settings.get("search.paid_fallback_for_site_queries", False):
+        providers = [p for p in providers if p != "mistral_web"] or providers
     key = "search:" + hashlib.sha1(f"{query}|{n}|{','.join(providers)}".encode()).hexdigest()
     cached = db.cache_get(key, max_age_days=float(settings.get("search.cache_days", 14)))
     if cached is not None:
