@@ -171,6 +171,7 @@ def scene_actions(t: Tour) -> dict:
 
     def ticket():
         p.goto(f"{t.base}/#run={t.run_id}"); p.wait_for_load_state("networkidle"); time.sleep(1.5)
+        p.evaluate("() => window.__cursor && window.__cursor(-40, -40)")
         t.hl(".ticket"); time.sleep(2.0)
         for i in range(1, 8):
             t.hl(f".stage:nth-child({i})"); time.sleep(2.6)
@@ -218,9 +219,9 @@ def scene_actions(t: Tour) -> dict:
 
     def board():
         t.hl(None); p.evaluate("() => window.renderOutreach && 0"); t.click("#tab-prospects"); time.sleep(0.5)
-        t.click("#tab-outreach"); time.sleep(1.2); t.hl("#outreachTable"); time.sleep(4)
+        t.click("#tab-outreach"); time.sleep(1.2); t.scroll_to("#outreachForm", "start"); t.hl("#outreachTable"); time.sleep(4)
         t.click("#tab-activity"); time.sleep(1.0); t.smooth_scroll(5000, 6, 0.1, "#log"); t.hl("#panel-activity"); time.sleep(3)
-        t.click("#tab-outreach"); time.sleep(1.0); t.hl("#outreachTable")
+        t.click("#tab-outreach"); time.sleep(1.0); t.scroll_to("#outreachForm", "start"); t.hl("#outreachTable")
 
     def export():
         t.hl(".tabs-tools"); time.sleep(1.5); t.point("#sheetBtn"); time.sleep(2.0); t.point("#dlXlsx")
