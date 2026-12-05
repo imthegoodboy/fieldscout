@@ -106,7 +106,7 @@ function renderTicket(run) {
   }[run.status] || run.status;
   const took = run.started_at && run.finished_at ? Math.round((new Date(run.finished_at) - new Date(run.started_at)) / 60000) : null;
   $("#runStatus").textContent = [statusText, `run #${run.id}`, `target ${run.target}`,
-    u.calls ? `${u.calls} model calls, about $${u.cost_usd}` : null, took !== null ? `${took} min` : null].filter(Boolean).join(", ");
+    u.calls ? `${u.calls} model calls, about $${Number(u.cost_usd).toFixed(2)}` : null, took !== null ? `${took} min` : null].filter(Boolean).join(", ");
   $("#stopBtn").hidden = run.status !== "running";
   $("#resumeBtn").hidden = !["stopped", "failed"].includes(run.status);
   const msgs = c.messages || {};

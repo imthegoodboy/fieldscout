@@ -37,7 +37,8 @@ stopped and resumed.
 are excluded) and LinkedIn search results. The model must quote the words in that person's own result that tie them to
 the business, and code re-checks the quote. A person is *verified* when the quote checks out and the profile URL
 contains their name; otherwise they are flagged "check by hand". The LLM then picks primary and backup by authority
-(owner/founder for small firms, operations/service head for large ones), choosing only from verified candidates' ids.
+(owner/founder for small firms, operations/service head for large ones) from the people found, and rules make sure the
+main contact holds a role that can approve a visit.
 
 ## 2. How I checked it
 
@@ -79,9 +80,13 @@ sender's own logged-in browser (Playwright): a connection request with the note,
 **Opening email** (written by the agent for #2 NewAgain, a 12-city device refurbisher; Co-Founder & CEO found on LinkedIn):
 
 > **Subject:** Record your refurbishment work for AI training
-> Rajnish, we pay businesses to record their hands-on work, like RAM upgrades or device polishing, with a small
-> cap-mounted camera. Work continues as usual, no setup needed. Could we schedule a 10-minute call this week?
-> imthegoodboy, Partnerships, Human Archive. Reply 'no' and I won't follow up.
+>
+> Rajnish,
+> We pay businesses to record their hands-on work—like RAM upgrades or device polishing—with a small cap-mounted
+> camera. Work continues as usual, no setup needed. Could we schedule a 10-minute call this week?
+>
+> imthegoodboy, Partnerships, Human Archive (https://humanarchive.ai)
+> Reply 'no' and I won't follow up.
 
 **LinkedIn note** (≤300 characters):
 

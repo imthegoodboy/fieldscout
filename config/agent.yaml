@@ -93,6 +93,9 @@ people:
                      president, principal, engineer, technician, supervisor, incharge, in-charge, operations, executive]
   # The main contact must have one of these words (or a word from the industry's decision_maker_titles) in their title.
   decision_role_words: [founder, owner, proprietor, director, partner, manager, head, chief, ceo, coo, md, president, principal, incharge]
+  # Order for choosing which published email to write to (first match wins; unknown prefixes sit in the middle).
+  preferred_email_prefixes: [ceo, founder, owner, director, md, partner, partnerships, business, bd, sales, info, contact, hello, enquiry, enquiries, office, admin]
+  avoid_email_prefixes: [grievance, grievanceofficer, nodal, noreply, no-reply, donotreply, privacy, legal, compliance, abuse, careers, jobs, hr, recruitment, billing, accounts, support, care, wecare, customercare, feedback, complaints]
   non_staff_words: [customer, client, clients, user, student, reviewer, review, guest, patient, testimonial, buyer]
 
 scoring:

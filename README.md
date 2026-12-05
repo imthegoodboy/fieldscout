@@ -12,9 +12,9 @@ follows up until someone answers. Built for Human Archive's partnerships brief: 
 hands-on work that will host a 1–2 day paid filming visit.
 
 <p>
-  <a href="https://fieldscout-woad.vercel.app"><b>Live showcase</b></a> ·
-  <a href="#demo-video"><b>Demo video</b></a> ·
-  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="https://fieldscout-woad.vercel.app"><b>Live showcase</b></a> &nbsp;|&nbsp;
+  <a href="#demo-video"><b>Demo video</b></a> &nbsp;|&nbsp;
+  <a href="#quick-start"><b>Quick start</b></a> &nbsp;|&nbsp;
   <a href="docs/WRITEUP.md"><b>Write-up</b></a>
 </p>
 
@@ -161,8 +161,10 @@ human-like typing in the browser, and no blank invites when LinkedIn's note quot
 
 ## Demo video
 
-`python scripts/make_demo_video.py --run 3` records a narrated tour of the real app (Windows voice, Playwright, ffmpeg).
-The recorded demo is linked from the submission.
+A 4-minute narrated walkthrough of the real app (what it is, how the list is verified, the Delhi NCR run, a live
+test-mode email send, follow-ups and export) is linked from the submission. It is generated rather than recorded by
+hand: `python scripts/make_demo_video.py --run 3` drives the app with Playwright, narrates each scene with the Windows
+voice, adds subtitles and stitches the MP4 with ffmpeg, so it can be re-made after any change.
 
 ## Cost and speed
 

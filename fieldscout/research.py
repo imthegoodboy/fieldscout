@@ -67,6 +67,24 @@ Do NOT include customers, clients, reviewers, testimonial authors, celebrities o
 Never guess. Never use outside knowledge."""
 
 
+def rank_emails(emails: list[str], website: str = "") -> list[str]:
+    """Best address to pitch first: the business's own domain, then decision-maker/general inboxes, and
+    grievance/support/careers/no-reply addresses last (prefix lists in config/agent.yaml)."""
+    pref = [p.lower() for p in settings.get("people.preferred_email_prefixes", [])]
+    avoid = [p.lower() for p in settings.get("people.avoid_email_prefixes", [])]
+
+    def key(e: str) -> tuple:
+        local = e.split("@")[0].lower()
+        base = re.split(r"[._+-]", local)[0]
+        own = 0 if website and email_matches_domain(e, website) else 1
+        if local in avoid or base in avoid:
+            return (2, own, 0, e)
+        if local in pref or base in pref:
+            return (0, own, pref.index(local if local in pref else base), e)
+        return (1, own, 0, e)
+    return sorted(dict.fromkeys(emails), key=key)
+
+
 def is_staff_title(title: str, profile_titles: list[str]) -> bool:
     """A role at the business (from the industry profile + config), not a customer or reviewer."""
     t = fold(title)
@@ -366,9 +384,7 @@ def research_company(company: dict, profile: dict, log: Log) -> None:
                                "source_url": p.get("source_url", ""), "evidence": p.get("evidence", ""),
                                "verified": 1 if p.get("verified") else 0, "verification_note": p.get("verification_note", "")})
 
-    emails = list(dict.fromkeys((company.get("emails") or []) + site_info.get("emails", [])))
-    if company.get("website"):  # prefer the business's own domain
-        emails.sort(key=lambda e: not email_matches_domain(e, company["website"]))
+    emails = rank_emails((company.get("emails") or []) + site_info.get("emails", []), company.get("website") or "")
     phones = list(dict.fromkeys((company.get("phones") or []) + site_info.get("phones", [])))
     signals = dict(company.get("signals") or {})
     signals.update({
