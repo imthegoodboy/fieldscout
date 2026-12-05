@@ -72,6 +72,16 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 2px; 
 }
 .mode[data-live="true"] { background: var(--red); color: #fff; }
 
+.signout { color: #A9B4BF; font-size: var(--step--1); }
+/* Read-only viewers see results but no controls that change anything. */
+body[data-role="viewer"] .command,
+body[data-role="viewer"] .ticket-actions,
+body[data-role="viewer"] #sheetBtn,
+body[data-role="viewer"] .outreach-bar,
+body[data-role="viewer"] .drawer-actions,
+body[data-role="viewer"] [data-save],
+body[data-role="viewer"] .toggle { display: none !important; }
+
 /* ---------------------------------------------------------------- command bar */
 .command {
   display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;

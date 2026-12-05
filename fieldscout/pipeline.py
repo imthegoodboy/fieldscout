@@ -156,6 +156,7 @@ def execute(run_id: int, *, export_sheets: bool | None = None, echo: Callable[[s
 
         # 6. compose
         _set(run_id, stage="compose", progress=0.85)
+        settings.reload()  # pick up sender details edited in .env while the run was going
         for i, c in enumerate(ranked, 1):
             check_stop()
             if not any(m for m in db.messages_for(c["id"]) if m["status"] != "draft"):
@@ -166,8 +167,7 @@ def execute(run_id: int, *, export_sheets: bool | None = None, echo: Callable[[s
 
         # 7. export
         _set(run_id, stage="export", progress=0.96)
-        sheets = export_sheets if export_sheets is not None else bool(settings.env("GOOGLE_SERVICE_ACCOUNT_FILE")) and \
-            settings.path(settings.env("GOOGLE_SERVICE_ACCOUNT_FILE", "")).exists()
+        sheets = export_sheets if export_sheets is not None else bool(settings.health().get("google_sheets"))
         exp = export_run(run_id, sheets=sheets)
         log(f"Exported: {exp.get('xlsx')}" + (f", Google Sheet: {exp['sheet_url']}" if exp.get("sheet_url") else "")
             + (f", Sheet error: {exp['sheet_error']}" if exp.get("sheet_error") else ""), "export")

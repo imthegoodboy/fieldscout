@@ -1,11 +1,13 @@
 """FieldScout web app (FastAPI). Run with `fieldscout web`."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import threading
 from pathlib import Path
 
-from fastapi import Body, FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import Body, FastAPI, Form, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import db
@@ -19,6 +21,76 @@ _jobs_lock = threading.Lock()
 _jobs: dict[str, dict] = {}
 
 
+# ------------------------------------------------------------------ access control
+# Local use: no passwords set -> open. Hosted use: APP_PASSWORD = full access, VIEW_PASSWORD = read-only.
+COOKIE = "fieldscout_session"
+
+
+def _secret() -> bytes:
+    base = (settings.env("APP_PASSWORD") or "") + "|" + (settings.env("VIEW_PASSWORD") or "")
+    return hashlib.sha256(("fieldscout:" + base).encode()).digest()
+
+
+def _token(role: str) -> str:
+    return role + "." + hmac.new(_secret(), role.encode(), hashlib.sha256).hexdigest()
+
+
+def _role(request: Request) -> str | None:
+    if not settings.env("APP_PASSWORD") and not settings.env("VIEW_PASSWORD"):
+        return "admin"
+    tok = request.cookies.get(COOKIE, "")
+    for role in ("admin", "viewer"):
+        if hmac.compare_digest(tok, _token(role)):
+            return role
+    return None
+
+
+@app.middleware("http")
+async def access_control(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/static") or path in ("/login", "/healthz"):
+        return await call_next(request)
+    role = _role(request)
+    if role is None:
+        if path.startswith("/api"):
+            return JSONResponse({"detail": "Sign in first."}, status_code=401)
+        return RedirectResponse("/login")
+    if role == "viewer" and request.method not in ("GET", "HEAD"):
+        return JSONResponse({"detail": "This is a read-only login. Sign in with the admin password to make changes."}, status_code=403)
+    request.state.role = role
+    return await call_next(request)
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page(error: str = "") -> str:
+    html = (STATIC / "login.html").read_text(encoding="utf-8")
+    return html.replace("{{error}}", "Wrong password. Try again." if error else "")
+
+
+@app.post("/login")
+def login(password: str = Form(...)):
+    for role, key in (("admin", "APP_PASSWORD"), ("viewer", "VIEW_PASSWORD")):
+        expected = settings.env(key)
+        if expected and hmac.compare_digest(password.encode(), expected.encode()):
+            resp = RedirectResponse("/", status_code=303)
+            resp.set_cookie(COOKIE, _token(role), httponly=True, samesite="lax", max_age=14 * 86400,
+                            secure=bool(settings.env("SECURE_COOKIES")))
+            return resp
+    return RedirectResponse("/login?error=1", status_code=303)
+
+
+@app.get("/logout")
+def logout():
+    resp = RedirectResponse("/login" if (settings.env("APP_PASSWORD") or settings.env("VIEW_PASSWORD")) else "/")
+    resp.delete_cookie(COOKIE)
+    return resp
+
+
+@app.get("/healthz")
+def healthz() -> dict:
+    return {"ok": True}
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
     return (STATIC / "index.html").read_text(encoding="utf-8")
@@ -26,9 +98,11 @@ def index() -> str:
 
 # ------------------------------------------------------------------ meta
 @app.get("/api/meta")
-def meta() -> dict:
+def meta(request: Request) -> dict:
     settings.reload()
     return {
+        "role": getattr(request.state, "role", "admin"),
+        "auth": bool(settings.env("APP_PASSWORD") or settings.env("VIEW_PASSWORD")),
         "industries": list_industries(),
         "cities": list((settings.cities or {}).keys()),
         "health": settings.health(),
@@ -288,6 +362,17 @@ def evidence(path: str):
     if base not in p.parents or not p.exists():
         raise HTTPException(404, "Screenshot not found")
     return FileResponse(p)
+
+
+@app.post("/api/import")
+def import_run(payload: dict = Body(...)) -> dict:
+    """Load a run exported with `fieldscout publish-run` (admin only)."""
+    from ..snapshot import import_snapshot
+
+    try:
+        return {"id": import_snapshot(payload)}
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, f"Could not import: {e}")
 
 
 @app.get("/api/runs/{run_id}/stats")

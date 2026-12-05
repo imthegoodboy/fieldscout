@@ -1,0 +1,12 @@
+.env
+*.env
+secrets/
+data/
+exports/
+.venv/
+.git/
+**/__pycache__/
+.pytest_cache/
+tests/
+deploy/
+scripts/

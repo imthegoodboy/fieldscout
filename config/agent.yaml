@@ -135,6 +135,8 @@ composio:
   skip_version_check: true
 
 export:
+  # auto = service account if GOOGLE_SERVICE_ACCOUNT_FILE exists, otherwise Composio Google Sheets
+  sheets_provider: auto
   directory: exports
   sheet_title: "FieldScout - {industry} - {city}"
   rows: 50

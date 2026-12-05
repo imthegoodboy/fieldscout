@@ -175,6 +175,15 @@ def connect_gmail():
     console.print(f"[green]Connected.[/green] Connected account id: {acct}  (optional: put it in COMPOSIO_GMAIL_ACCOUNT_ID)")
 
 
+@app.command("connect-sheets")
+def connect_sheets():
+    """Connect Google Sheets through Composio (no Google Cloud setup needed)."""
+    from .sheets_composio import connect_sheets as _connect
+
+    acct = _connect()
+    console.print(f"[green]Connected.[/green] Connected account id: {acct}  (optional: put it in COMPOSIO_SHEETS_ACCOUNT_ID)")
+
+
 @app.command("linkedin-login")
 def linkedin_login():
     """Log in to LinkedIn once in the automation browser; the session is reused afterwards."""
@@ -184,6 +193,25 @@ def linkedin_login():
         console.print("A browser window opened — log in to LinkedIn there (5 min timeout)…")
         ok = li.login_interactive()
     console.print("[green]Logged in, session saved.[/green]" if ok else "[red]Login not detected.[/red]")
+
+
+@app.command("publish-run")
+def publish_run(run_id: int, to: str = typer.Option(..., "--to", help="Base URL of the hosted app, e.g. https://you-fieldscout.hf.space"),
+                password: str = typer.Option(None, "--password", envvar="REMOTE_APP_PASSWORD", help="Admin password of the hosted app")):
+    """Copy a finished run (results, contacts, messages; no caches) into a hosted FieldScout."""
+    import httpx
+
+    from .snapshot import export_snapshot
+
+    snap = export_snapshot(run_id)
+    with httpx.Client(base_url=to.rstrip("/"), timeout=120, follow_redirects=False) as c:
+        if password:
+            r = c.post("/login", data={"password": password})
+            if r.status_code != 303 or "error" in r.headers.get("location", ""):
+                raise typer.BadParameter("Login to the hosted app failed — check the password.")
+        r = c.post("/api/import", json=snap)
+        r.raise_for_status()
+    console.print(f"[green]Published[/green] run {run_id} as run #{r.json()['id']} on {to}")
 
 
 # ------------------------------------------------------------------ ops

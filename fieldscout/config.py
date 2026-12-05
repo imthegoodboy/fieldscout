@@ -114,7 +114,7 @@ class Settings:
             "composio": bool(self.env("COMPOSIO_API_KEY")),
             "smtp": bool(self.env("SMTP_USER") and self.env("SMTP_PASSWORD")),
             "email_provider": self.env("EMAIL_PROVIDER", "composio"),
-            "google_sheets": sa.exists(),
+            "google_sheets": sa.exists() or bool(self.env("COMPOSIO_SHEETS_ACCOUNT_ID")),
             "serper": bool(self.env("SERPER_API_KEY")),
             "linkedin_session": (self.path(self.linkedin.get("profile_dir", "data/linkedin_browser"))).exists(),
             "test_mode": self.test_mode,

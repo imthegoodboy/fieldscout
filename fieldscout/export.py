@@ -596,7 +596,14 @@ def export_all(rows: list[dict], basename: str, title: str, summary: dict | None
     }
     if sheets:
         try:
-            result["sheet_url"] = to_google_sheet(rows, title, summary=summary)
+            provider = settings.get("export.sheets_provider", "auto")
+            sa_file = settings.path(settings.env("GOOGLE_SERVICE_ACCOUNT_FILE", "secrets/service-account.json"))
+            if provider == "composio" or (provider == "auto" and not sa_file.exists() and settings.env("COMPOSIO_API_KEY")):
+                from .sheets_composio import to_google_sheet_composio
+
+                result["sheet_url"] = to_google_sheet_composio(rows, title, summary=summary)
+            else:
+                result["sheet_url"] = to_google_sheet(rows, title, summary=summary)
         except Exception as exc:  # noqa: BLE001 - the local files must survive any upload problem
             result["sheet_error"] = str(exc)
     return result
