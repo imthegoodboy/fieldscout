@@ -85,6 +85,11 @@ people:
   search_linkedin: true
   max_linkedin_queries_per_company: 2
   allow_email_pattern_guess: false   # never send to guessed addresses unless you turn this on
+  # A person found on a website counts as staff only if their title has one of these words
+  # (or a word from the industry's decision_maker_titles) and none of the non-staff words.
+  staff_role_words: [founder, owner, proprietor, director, partner, manager, head, lead, chief, ceo, coo, cto, md,
+                     president, principal, engineer, technician, supervisor, incharge, in-charge, operations, executive]
+  non_staff_words: [customer, client, clients, user, student, reviewer, review, guest, patient, testimonial, buyer]
 
 scoring:
   # Weighted sum of 0..1 sub-scores -> final score 0..100.

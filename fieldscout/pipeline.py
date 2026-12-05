@@ -76,7 +76,10 @@ def execute(run_id: int, *, export_sheets: bool | None = None, echo: Callable[[s
     def log(msg: str, stage: str = "", level: str = "info") -> None:
         db.log_event(run_id, msg, stage or (db.get("runs", run_id) or {}).get("stage", ""), level)
         if echo:
-            echo(msg)
+            try:
+                echo(msg)
+            except Exception:  # a console that can't print a character must never fail the run
+                pass
 
     def check_stop() -> None:
         if stop.is_set():
@@ -90,7 +93,7 @@ def execute(run_id: int, *, export_sheets: bool | None = None, echo: Callable[[s
         profile = get_or_create_profile(run["industry"], lambda m: log(m, "profile"))
         city = resolve_city(run["city"])
         _set(run_id, industry_slug=profile["slug"])
-        log(f"Industry: {profile['name']} · City: {city['name']} ({', '.join(city['areas'])}) · Target: {target}", "profile")
+        log(f"Industry: {profile['name']}, City: {city['name']} ({', '.join(city['areas'])}) , Target: {target}", "profile")
 
         # 2. discover (skip if already done)
         existing = db.companies_for_run(run_id)
@@ -127,7 +130,7 @@ def execute(run_id: int, *, export_sheets: bool | None = None, echo: Callable[[s
                 finished += 1
                 c = futs[f]
                 if finished % 5 == 0 or finished == len(cands):
-                    log(f"Researched {finished}/{len(cands)} · latest: {c['name']}", "research")
+                    log(f"Researched {finished}/{len(cands)}, latest: {c['name']}", "research")
                 _set(run_id, progress=round(0.3 + 0.35 * finished / max(1, len(cands)), 3))
         check_stop()
 
@@ -146,7 +149,7 @@ def execute(run_id: int, *, export_sheets: bool | None = None, echo: Callable[[s
         _set(run_id, stage="rank", progress=0.8)
         ranked = rank_and_explain(run_id, target, lambda m: log(m, "rank"))
         counts = {r["status"]: r["n"] for r in db.query("SELECT status, COUNT(*) n FROM companies WHERE run_id = ? GROUP BY status", (run_id,))}
-        log(f"Ranked {len(ranked)} businesses · status counts: {counts}", "rank")
+        log(f"Ranked {len(ranked)} businesses, status counts: {counts}", "rank")
         if len(ranked) < target:
             log(f"Only {len(ranked)} verified businesses met the bar (target {target}). Raise discovery.max_search_queries "
                 f"or enrich.max_companies in config/agent.yaml for a bigger pool.", "rank", "warn")
@@ -166,14 +169,14 @@ def execute(run_id: int, *, export_sheets: bool | None = None, echo: Callable[[s
         sheets = export_sheets if export_sheets is not None else bool(settings.env("GOOGLE_SERVICE_ACCOUNT_FILE")) and \
             settings.path(settings.env("GOOGLE_SERVICE_ACCOUNT_FILE", "")).exists()
         exp = export_run(run_id, sheets=sheets)
-        log(f"Exported: {exp.get('xlsx')}" + (f" · Google Sheet: {exp['sheet_url']}" if exp.get("sheet_url") else "")
-            + (f" · Sheet error: {exp['sheet_error']}" if exp.get("sheet_error") else ""), "export")
+        log(f"Exported: {exp.get('xlsx')}" + (f", Google Sheet: {exp['sheet_url']}" if exp.get("sheet_url") else "")
+            + (f", Sheet error: {exp['sheet_error']}" if exp.get("sheet_error") else ""), "export")
 
         stats = run_stats(run_id)
         stats["duration_minutes"] = round((time.time() - t_start) / 60, 1)
         stats["export"] = exp
         _set(run_id, status="done", stage="done", progress=1.0, finished_at=db.now(), stats=stats)
-        log(f"Run complete in {stats['duration_minutes']} min · LLM cost ≈ ${stats['usage']['cost_usd']}", "done")
+        log(f"Run complete in {stats['duration_minutes']} min, LLM cost ~ ${stats['usage']['cost_usd']}", "done")
         return stats
     except RunStopped:
         _set(run_id, status="stopped", finished_at=db.now())

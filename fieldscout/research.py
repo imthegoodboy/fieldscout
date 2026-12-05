@@ -62,11 +62,30 @@ Return JSON:
  "founded": {"value": "year or null", "quote": "..."},
  "people": [{"name": "Full Name", "title": "role as written", "quote": "exact text mentioning them", "email": "if shown next to them else ''"}]
 }
-Only include real people named in the text with a role at this business (founder, owner, director, manager...).
+Only include people who WORK AT this business (founder, owner, director, manager, head technician...).
+Do NOT include customers, clients, reviewers, testimonial authors, celebrities or people from other companies.
 Never guess. Never use outside knowledge."""
 
 
-def read_website(company: dict, city: str, generic: set[str], log: Log | None = None) -> dict:
+def is_staff_title(title: str, profile_titles: list[str]) -> bool:
+    """A role at the business (from the industry profile + config), not a customer or reviewer."""
+    t = fold(title)
+    if not t or any(w in t.split() for w in settings.get("people.non_staff_words", [])):
+        return False
+    words = {w for x in profile_titles + settings.get("people.staff_role_words", []) for w in fold(x).split() if len(w) > 2}
+    return any(w in t.split() for w in words)
+
+
+def number_in_quote(value, quote: str) -> bool:
+    """A count the model reports must literally appear in its supporting quote."""
+    if value in (None, ""):
+        return False
+    return bool(re.search(rf"(?<!\d){re.escape(str(value))}(?!\d)", quote or ""))
+
+
+def read_website(company: dict, city: str, generic: set[str], log: Log | None = None,
+                 profile_titles: list[str] | None = None) -> dict:
+    profile_titles = profile_titles or []
     url = company["website"]
     home = fetch(url)
     if not home or not home.get("text") or home.get("status", 500) >= 400:
@@ -101,6 +120,8 @@ def read_website(company: dict, city: str, generic: set[str], log: Log | None = 
     people = []
     for p in facts.get("people") or []:
         name = (p.get("name") or "").strip()
+        if not is_staff_title(p.get("title") or "", profile_titles):
+            continue  # testimonials / customers / unrelated people
         if looks_like_person(name) and person_in_text(name, full_text):
             em = (p.get("email") or "").strip().lower()
             people.append({"name": name, "title": (p.get("title") or "").strip()[:80],
@@ -115,12 +136,12 @@ def read_website(company: dict, city: str, generic: set[str], log: Log | None = 
         "same_business": bool(facts.get("same_business", True)),
         "description": facts.get("description") or "",
         "hands_on_services": [s for s in (facts.get("hands_on_services") or []) if isinstance(s, str)][:6],
-        "branches": branches.get("count") if ok(branches) else None,
+        "branches": branches.get("count") if ok(branches) and number_in_quote(branches.get("count"), branches.get("quote")) else None,
         "branches_quote": branches.get("quote") if ok(branches) else "",
         "locations": [x for x in (facts.get("locations") or []) if isinstance(x, str) and fold(x) in fold(full_text)][:15],
         "in_city": in_city.get("value") if ok(in_city) else None,
         "in_city_quote": in_city.get("quote") if ok(in_city) else "",
-        "team_size": team.get("value") if ok(team) else None,
+        "team_size": team.get("value") if ok(team) and number_in_quote(team.get("value"), team.get("quote")) else None,
         "team_quote": team.get("quote") if ok(team) else "",
         "people": people,
         "emails": emails[:6],
@@ -167,12 +188,44 @@ def linkedin_people(company: dict, profile: dict, generic: set[str], log: Log | 
             hay = f"{r['title']} {r['snippet']}"
             if not name_in_text(company["name"], hay, generic):
                 continue  # profile must mention this business
-            slug_ok = slug_matches_name(name, url)
             found[url] = {"name": name, "title": parsed["headline"][:100], "linkedin_url": url, "source_url": url,
-                          "evidence": hay[:240], "verified": slug_ok,
-                          "verification_note": "LinkedIn result mentions company; profile URL matches name" if slug_ok
-                          else "LinkedIn result mentions company; profile URL does not contain the name (custom URL) — check manually"}
-    return list(found.values())
+                          "evidence": hay[:400], "slug_ok": slug_matches_name(name, url)}
+    return confirm_linkedin_people(company, list(found.values()), log)
+
+
+CONFIRM_SYSTEM = """You check LinkedIn search results. Search engines often glue text from different people together, so be strict.
+For each candidate decide from ITS OWN text only whether it clearly says this person works (or worked) at the named business,
+and copy the exact words (max 20) from that text that show it — the words must include the business name.
+Return JSON: {"people": [{"id": <id>, "works_there": true/false, "current": true/false, "role": "role at this business or ''",
+"quote": "exact words from the text"}]}"""
+
+
+def confirm_linkedin_people(company: dict, cands: list[dict], log: Log | None = None) -> list[dict]:
+    """Keep only people whose own search result ties them to this business (LLM picks, code re-checks the quote)."""
+    if not cands:
+        return []
+    listing = [{"id": i, "name": c["name"], "text": c["evidence"]} for i, c in enumerate(cands)]
+    try:
+        d = llm.ask_json(CONFIRM_SYSTEM, f"Business: {company['name']} ({company['city']})\nCandidates: {json.dumps(listing, ensure_ascii=False)}",
+                         fast=True, kind="confirm_person")
+        verdicts = {int(v["id"]): v for v in d.get("people", []) if isinstance(v, dict) and str(v.get("id", "")).isdigit()}
+    except (llm.LLMError, ValueError, TypeError) as e:
+        if log:
+            log(f"Could not confirm LinkedIn people for {company['name']}: {e}")
+        return []
+    generic = set()
+    out = []
+    for i, c in enumerate(cands):
+        v = verdicts.get(i) or {}
+        quote = (v.get("quote") or "").strip()
+        if not v.get("works_there") or not quote_supported(quote, c["evidence"]) or not name_in_text(company["name"], quote, generic):
+            continue
+        verified = bool(c["slug_ok"] and v.get("current", True))
+        note = ("LinkedIn result says they work here" + ("" if v.get("current", True) else " (possibly past role)")
+                + ("; profile URL matches name" if c["slug_ok"] else "; custom profile URL — check the profile by hand"))
+        out.append({"name": c["name"], "title": (v.get("role") or c["title"])[:100], "linkedin_url": c["linkedin_url"],
+                    "source_url": c["source_url"], "evidence": quote, "verified": verified, "verification_note": note})
+    return out
 
 
 CHOOSE_SYSTEM = """Pick who to contact at a business to ask permission for a 1-2 day paid filming visit of their workers.
@@ -225,7 +278,7 @@ def research_company(company: dict, profile: dict, log: Log) -> None:
             upd.update(website=site, domain=domain_of(site))
     site_info: dict = {"live": False}
     if company.get("website"):
-        site_info = read_website(company, company["city"], generic, log)
+        site_info = read_website(company, company["city"], generic, log, profile.get("decision_maker_titles", []))
         if site_info.get("live"):
             sources.append({"url": site_info["final_url"], "kind": "website", "note": site_info.get("title", "")[:120]})
     li_company = linkedin_company_size(company, generic, log)

@@ -205,7 +205,12 @@ def connect_gmail(timeout_s: int = 300) -> str:
 
     c = Composio(api_key=settings.env("COMPOSIO_API_KEY"))
     user_id = settings.env("COMPOSIO_USER_ID", "fieldscout-default")
-    req = c.toolkits.authorize(user_id=user_id, toolkit=settings.get("composio.toolkit", "gmail"))
+    toolkit = settings.get("composio.toolkit", "gmail")
+    auth_config_id = c.toolkits._get_auth_config_id(toolkit)  # reuses the project's auth config, or creates a managed one
+    if hasattr(c.connected_accounts, "link"):  # Connect Link (current API)
+        req = c.connected_accounts.link(user_id=user_id, auth_config_id=auth_config_id, allow_multiple=True)
+    else:  # older SDKs
+        req = c.toolkits.authorize(user_id=user_id, toolkit=toolkit)
     url = getattr(req, "redirect_url", None) or getattr(req, "redirectUrl", None)
     print(f"\nOpen this link and allow Gmail access:\n  {url}\n")
     try:

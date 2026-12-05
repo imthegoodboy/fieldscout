@@ -207,7 +207,7 @@ def discover(run_id: int, profile: dict, city: dict, target: int, log: Log, shou
             if len(batch) >= 12:
                 flush()
         if (i + 1) % 10 == 0:
-            log(f"Searched {i + 1}/{len(queries)} queries · {len(pool.items)} businesses so far")
+            log(f"Searched {i + 1}/{len(queries)} queries, {len(pool.items)} businesses so far")
     flush()
 
     # "Top 10 ..." articles name many local businesses — read a few of them.
@@ -258,7 +258,7 @@ def discover(run_id: int, profile: dict, city: dict, target: int, log: Log, shou
                 if not el["name"]:
                     continue
                 sub = next((s_ for s_, tags in tags_by_sub.items() if any(osm.matches(el["tags"], t) for t in tags)), "")
-                pool.add(el["brand"] or el["name"], website=el["website"], subtype=sub, maps_url=el["maps_url"],
+                pool.add(el["name"], website=el["website"], subtype=sub, maps_url=el["maps_url"],  # name, not brand: dealers of one OEM are separate businesses
                          address=el["address"] or area, phone=el["phone"], email=el["email"],
                          source={"url": el["osm_url"], "kind": "openstreetmap", "note": el["address"] or area},
                          signal={"osm": True})

@@ -15,6 +15,11 @@ LEGAL_SUFFIXES = {
     "india", "the", "and", "of", "&", "services", "service", "solutions", "solution", "enterprises", "group",
 }
 STOP = {"the", "and", "of", "in", "at", "for", "a", "an", "&", "-", "by", "to", "near", "me"}
+# Words that mark a team/department/role rather than a human name.
+NON_PERSON = {"customer", "care", "support", "team", "sales", "service", "services", "admin", "office", "desk", "help",
+              "helpdesk", "contact", "enquiry", "enquiries", "department", "hr", "marketing", "accounts", "info", "manager",
+              "head", "founder", "director", "ceo", "owner", "store", "branch", "centre", "center", "technician", "staff",
+              "linkedin", "india", "private", "limited", "pvt", "ltd", "company", "group", "solutions", "repair", "repairs"}
 
 
 def fold(text: str) -> str:
@@ -60,8 +65,10 @@ def looks_like_person(name: str) -> bool:
         return False
     if any(ch.isdigit() for ch in name) or "@" in name:
         return False
+    if any(p.lower() in NON_PERSON for p in parts):
+        return False
     alpha = [p for p in parts if p.isalpha()]
-    return len(alpha) >= 2 and all(len(p) >= 1 for p in parts)
+    return len(alpha) >= 2
 
 
 def linkedin_profile_slug(url: str) -> str | None:

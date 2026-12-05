@@ -65,7 +65,7 @@ def query_tags(tags: list[str], bbox: list[float], limit: int = 200) -> list[dic
         return []
     s, w, n, e = bbox
     parts = "".join(f'nwr{_tag_filter(t)}["name"]({s},{w},{n},{e});' for t in tags)
-    q = f"[out:json][timeout:60];({parts});out center tags {limit};"
+    q = f"[out:json][timeout:120];({parts});out center tags {limit};"
     key = "osm:" + hashlib.sha1(q.encode()).hexdigest()
     cached = db.cache_get(key, max_age_days=30)
     if cached is not None:
@@ -74,16 +74,26 @@ def query_tags(tags: list[str], bbox: list[float], limit: int = 200) -> list[dic
     for attempt in range(3):  # public Overpass servers rate-limit bursts (429/504): back off and rotate mirrors
         for url in OVERPASS_MIRRORS:
             try:
-                r = httpx.post(url, data={"data": q}, headers=HEADERS, timeout=90)
+                r = httpx.post(url, data={"data": q}, headers=HEADERS, timeout=150)
                 if r.status_code == 200:
-                    data = r.json()
-                    break
+                    body = r.json()
+                    if "error" not in (body.get("remark") or "").lower():  # 200 + "runtime error: timed out" = failure
+                        data = body
+                        break
             except Exception:
                 pass
             time.sleep(3 * (attempt + 1))
         if data is not None:
             break
     if data is None:
+        if len(tags) > 1:  # big area + many tags can time out: split the query and merge
+            half = len(tags) // 2
+            merged, seen = [], set()
+            for el in query_tags(tags[:half], bbox, limit) + query_tags(tags[half:], bbox, limit):
+                if el["osm_url"] not in seen:
+                    seen.add(el["osm_url"])
+                    merged.append(el)
+            return merged
         return []
     out = []
     for el in data.get("elements", []):

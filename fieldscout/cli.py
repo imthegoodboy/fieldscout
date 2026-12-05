@@ -39,7 +39,7 @@ def run(industry: str = typer.Argument(..., help='e.g. "Repair and Servicing" (a
     console.rule(f"[bold]Run #{rid}[/bold] · {industry} · {city} · top {target}")
     stats = execute(rid, export_sheets=sheets, echo=_echo)
     _print_stats(stats)
-    console.print(f"\nNext: [bold]fieldscout show {rid}[/bold] · [bold]fieldscout outreach {rid} --top 5[/bold] · [bold]fieldscout web[/bold]")
+    console.print(f"\nNext: [bold]fieldscout show {rid}[/bold]  [bold]fieldscout outreach {rid} --top 5[/bold]  [bold]fieldscout web[/bold]")
 
 
 @app.command()
