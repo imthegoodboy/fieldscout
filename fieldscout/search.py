@@ -13,6 +13,7 @@ from .config import settings
 
 _lock = threading.Lock()
 _last_call = {"t": 0.0}
+_blocked_until = {"t": 0.0}  # shared cool-down when the free search engines start refusing us
 
 
 class SearchError(RuntimeError):
@@ -21,6 +22,9 @@ class SearchError(RuntimeError):
 
 def _throttle() -> None:
     gap = float(settings.get("search.min_interval_seconds", 1.2))
+    pause = _blocked_until["t"] - time.monotonic()
+    if pause > 0:
+        time.sleep(pause)
     with _lock:
         wait = _last_call["t"] + gap - time.monotonic()
         if wait > 0:
@@ -90,6 +94,19 @@ def search(query: str, n: int | None = None, providers: list[str] | None = None)
             continue
         try:
             res = [r for r in fn(query, n) if r.get("url", "").startswith("http")]
+        except SearchError as e:
+            if p != "ddgs":
+                errors.append(f"{p}: {e}")
+                continue
+            # Engines are rate-limiting us: every worker pauses, then one retry.
+            cool = float(settings.get("search.cooldown_seconds", 45))
+            with _lock:
+                _blocked_until["t"] = max(_blocked_until["t"], time.monotonic() + cool)
+            try:
+                res = [r for r in fn(query, n) if r.get("url", "").startswith("http")]
+            except Exception as e2:
+                errors.append(f"{p}: {e2}")
+                continue
         except Exception as e:
             errors.append(f"{p}: {e}")
             continue
