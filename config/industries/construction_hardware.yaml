@@ -1,0 +1,119 @@
+# Industry profile — the only industry-specific input FieldScout needs.
+# Add a new industry by copying this file, or run:
+#   fieldscout profile "<Industry name>"      (the agent drafts one with the LLM for you to review)
+name: Construction and Hardware
+slug: construction_hardware
+aliases: [construction, hardware, construction and hardware, construction & hardware, builders, contractors, building material]
+description: >
+  Skilled trades on site and in workshops: building and civil contractors, metal
+  fabrication and welding, carpentry and joinery, painting, electrical and plumbing
+  contractors, HVAC and duct work, glazing and aluminium windows, concrete product
+  plants, and hardware or building-material shops with a workshop attached.
+  Owner-run contractors with several crews or many branches are the best targets:
+  they decide quickly and have work running most days.
+
+# Sub-types we target. weight = how good the hands-on work is for recording (0..1).
+# keywords drive web search; osm_tags drive OpenStreetMap discovery; tasks seed the
+# "hands-on work we could record" column (the agent tailors them per business).
+subtypes:
+  - name: metal fabrication & welding workshop
+    weight: 1.0
+    keywords: [metal fabrication workshop, grill and gate fabrication, structural steel fabricator, welding workshop]
+    osm_tags: ["craft=metal_construction", "craft=welder"]
+    tasks: [cutting and welding gate and grill frames, grinding and finishing joints, fixing fabricated units on site]
+  - name: building & civil contractor
+    weight: 1.0
+    keywords: [civil contractor, construction company, building contractor, general contractor]
+    osm_tags: ["landuse=construction", "office=construction_company"]
+    tasks: [setting out and levelling with a dumpy level, tying rebar and fixing shuttering, bricklaying and plastering walls]
+  - name: carpentry & joinery workshop
+    weight: 0.95
+    keywords: [carpentry workshop, modular kitchen factory, furniture workshop, joinery unit]
+    osm_tags: ["craft=carpenter", "craft=joiner"]
+    tasks: [cutting and planing timber, cutting joints and assembling frames, fitting hinges and handles on site]
+  - name: electrical contractor
+    weight: 0.9
+    keywords: [electrical contractor, electrical contracting company, panel wiring workshop, house wiring contractor]
+    osm_tags: ["craft=electrician"]
+    tasks: [pulling and dressing cables in conduit, wiring and testing distribution panels, terminating and testing circuits]
+  - name: plumbing contractor
+    weight: 0.9
+    keywords: [plumbing contractor, plumbing services company, sanitary fitting contractor]
+    osm_tags: ["craft=plumber"]
+    tasks: [cutting and threading GI pipes, solvent welding CPVC lines, fixing and pressure testing sanitary fittings]
+  - name: HVAC & duct fabrication
+    weight: 0.9
+    keywords: [HVAC contractor, AC installation contractor, duct fabrication workshop, HVAC service company]
+    osm_tags: ["craft=hvac"]
+    tasks: [cutting and folding GI ducts, brazing copper refrigerant lines, charging and testing split AC units]
+  - name: interior fit-out & painting contractor
+    weight: 0.85
+    keywords: [painting contractor, house painting service, interior fit out contractor, industrial painting contractor]
+    osm_tags: ["craft=painter"]
+    tasks: [scraping and puttying walls, spraying and rolling finishes, masking and touching up on site]
+  - name: glazing & aluminium window fabricator
+    weight: 0.8
+    keywords: [aluminium window fabricator, glazing contractor, UPVC window workshop]
+    osm_tags: ["craft=glaziery"]
+    tasks: [cutting and assembling aluminium frames, fitting glass and gaskets, installing and sealing windows on site]
+  - name: concrete products & RMC plant
+    weight: 0.75
+    keywords: [ready mix concrete plant, RMC supplier, concrete blocks manufacturer, paver block plant]
+    osm_tags: ["man_made=works"]
+    tasks: [mixing and casting concrete blocks, stripping and curing moulds, testing concrete slump and cubes]
+  - name: hardware & building material shop with workshop
+    weight: 0.6
+    keywords: [hardware store, building material dealer, sanitary ware dealer, tools hardware shop]
+    osm_tags: ["shop=hardware", "shop=doityourself"]
+    tasks: [cutting timber and pipes to order, assembling and repairing tools and fittings, cutting keys and repairing locks]
+
+# Web-search query templates. {kw} = a sub-type keyword, {area} = city or area.
+search_queries:
+  - "{kw} {area}"
+  - "{kw} near {area}"
+  - "best {kw} in {area}"
+  - "{kw} {area} owner"
+  - "{kw} contractor {area} team"
+
+# Titles of people who can approve a 1-2 day filming visit, most decisive first.
+decision_maker_titles:
+  - Founder
+  - Co-Founder
+  - Owner
+  - Proprietor
+  - Partner
+  - Managing Director
+  - Director
+  - Managing Partner
+  - Operations Manager
+  - Project Manager
+  - Contracts Manager
+  - Workshop In-charge
+  - Site Engineer
+
+# Businesses to drop even if they look relevant.
+exclude_if:
+  - pure dealers and showrooms with no fabrication or repair on site
+  - property developers whose sites are run entirely by daily-wage labour contractors
+  - government and municipal works contracts that need departmental permission
+  - equipment rental and scaffolding hire firms with no workshop work
+  - architects, interior designers and design studios (desk work only)
+  - ITI apprenticeship and trainee programmes (trainees, not real workers)
+  - sites shut for approvals, disputes or the monsoon with no activity
+  - single-hand repair shops with no crew and no steady work
+
+# How to estimate the number of hands-on workers when no number is published.
+workers_heuristic: >
+  A small contractor runs 2-4 crews of 4-12 workers each; a workshop 5-20 hands; a
+  builder with several live sites 50-300 across projects; a building-material shop
+  3-10. Count crews per active site, not head-office staff. Prefer published
+  numbers (website, LinkedIn employee range, job posts) over the heuristic and say
+  which you used.
+
+# Extra guidance for the LLM when judging fit.
+fit_notes: >
+  Bricklaying, rebar work, welding, plumbing and duct work are strong head-camera
+  footage because the hands stay in frame. Several active sites or one big workshop
+  beat a single small crew. An owner or proprietor approves in a day; big
+  developers, municipal works and government contracts are the slowest. Prefer
+  sites where PPE is actually worn.

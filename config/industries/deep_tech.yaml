@@ -1,0 +1,113 @@
+# Industry profile — the only industry-specific input FieldScout needs.
+# Add a new industry by copying this file, or run:
+#   fieldscout profile "<Industry name>"      (the agent drafts one with the LLM for you to review)
+name: Deep Tech
+slug: deep_tech
+aliases: [deep tech, deeptech, deep-tech, advanced manufacturing, hardware startups, robotics and drones]
+description: >
+  Hardware companies where engineers and technicians build physical products by
+  hand: robotics and automation integrators, drone makers, EV and battery pack
+  assembly, electronics and PCB assembly, 3D printing and additive manufacturing,
+  precision engineering and machine shops, optics, aerospace and medical-device
+  hardware. Founder-led startups with a working assembly floor decide fastest;
+  multi-site contract manufacturers give the most recordable hours.
+
+# Sub-types we target. weight = how good the hands-on work is for recording (0..1).
+# keywords drive web search; osm_tags drive OpenStreetMap discovery; tasks seed the
+# "hands-on work we could record" column (the agent tailors them per business).
+subtypes:
+  - name: robotics & automation integrator
+    weight: 1.0
+    keywords: [robotics company, industrial automation integrator, cobot integrator, robot cell manufacturer]
+    osm_tags: []
+    tasks: [assembling and wiring robot cells, teaching and tuning robot programs, mounting grippers and end effectors]
+  - name: EV & battery pack assembly
+    weight: 1.0
+    keywords: [EV battery pack manufacturer, lithium battery pack assembly, battery pack assembly line, EV component manufacturer]
+    osm_tags: []
+    tasks: [spot welding and stacking cells into modules, wiring BMS harnesses and thermistors, testing packs on charge-discharge rigs]
+  - name: electronics & PCB assembly
+    weight: 0.95
+    keywords: [PCB assembly company, SMT assembly unit, electronics contract manufacturer, EMS company]
+    osm_tags: ["industrial=factory"]
+    tasks: [loading SMT feeders and stencils, hand soldering fine-pitch components, reworking boards under a microscope]
+  - name: precision engineering & machine shop
+    weight: 0.95
+    keywords: [precision engineering company, CNC machining company, precision components manufacturer, tool room]
+    osm_tags: []
+    tasks: [setting up and proving CNC programs, measuring parts on a CMM, grinding and lapping to tolerance]
+  - name: drone maker & drone services
+    weight: 0.9
+    keywords: [drone manufacturer, drone assembly company, UAV manufacturer, drone service company]
+    osm_tags: []
+    tasks: [soldering flight controllers and ESCs, assembling and balancing airframes, test flying and calibrating drones]
+  - name: 3D printing & additive manufacturing
+    weight: 0.85
+    keywords: [3D printing service, additive manufacturing company, rapid prototyping service, 3D printing bureau]
+    osm_tags: []
+    tasks: [setting up print jobs and support structures, removing supports and sanding parts, post-curing and dyeing prints]
+  - name: optics & photonics manufacturing
+    weight: 0.85
+    keywords: [optics manufacturer, photonics company, lens manufacturing unit]
+    osm_tags: []
+    tasks: [grinding and polishing lenses, aligning optical assemblies on a bench, coating and inspecting optics]
+  - name: aerospace & space components
+    weight: 0.85
+    keywords: [space tech startup, satellite component manufacturer, aerospace component manufacturer]
+    osm_tags: []
+    tasks: [assembling satellite structure panels, routing and crimping harnesses, running vibration and thermal tests]
+  - name: medical device hardware assembly
+    weight: 0.8
+    keywords: [medical device manufacturer, medical device assembly unit, diagnostics device manufacturer]
+    osm_tags: []
+    tasks: [assembling and sealing diagnostic cartridges, calibrating sensors and electronics, running QC on assembled units]
+
+# Web-search query templates. {kw} = a sub-type keyword, {area} = city or area.
+search_queries:
+  - "{kw} {area}"
+  - "{kw} startup {area}"
+  - "best {kw} in {area}"
+  - "{kw} {area} founders"
+  - "{kw} {area} careers"
+
+# Titles of people who can approve a 1-2 day filming visit, most decisive first.
+decision_maker_titles:
+  - Founder
+  - Co-Founder
+  - CEO
+  - Owner
+  - Managing Director
+  - CTO
+  - COO
+  - Director
+  - Head of Engineering
+  - Head of Manufacturing
+  - Production Manager
+  - Operations Manager
+  - Plant Manager
+
+# Businesses to drop even if they look relevant.
+exclude_if:
+  - pure software or AI companies with no hardware and no assembly floor
+  - design consultancies and fabless teams that outsource all building
+  - sales and marketing offices with no workshop attached
+  - demo and mock-up labs where nothing real is being produced
+  - student teams, incubators and innovation labs with no production work
+  - PSU and defence programmes needing security clearance or months of approvals
+  - importers and distributors that only resell finished equipment
+  - trainee programmes and engineering colleges (students, not real workers)
+
+# How to estimate the number of hands-on workers when no number is published.
+workers_heuristic: >
+  A seed-stage hardware startup has 5-20 people, of whom 3-10 build; a scale-up
+  40-150 with 15-60 on the floor; an EMS, precision or optics shop 30-200. Multiply
+  by the number of plants or lines. Prefer published numbers (website, LinkedIn
+  employee range, job posts) over the heuristic and say which you used.
+
+# Extra guidance for the LLM when judging fit.
+fit_notes: >
+  Cell welding, harness routing, hand soldering and machine setup are the strongest
+  footage in this industry, and a working floor with many benches beats a demo
+  room. Founder-led startups with one floor and a decision this week are ideal;
+  large groups and PSU vendors are slow. Avoid anything whose day is mostly CAD,
+  coding or investor presentations.

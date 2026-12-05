@@ -1,0 +1,120 @@
+# Industry profile — the only industry-specific input FieldScout needs.
+# Add a new industry by copying this file, or run:
+#   fieldscout profile "<Industry name>"      (the agent drafts one with the LLM for you to review)
+name: Energy and Utilities
+slug: energy_utilities
+aliases: [energy and utilities, energy & utilities, energy, utilities, power, solar, recycling, waste management, data centres]
+description: >
+  Sites where people handle heavy plant, cable and material by hand: recycling and
+  sorting centres, e-waste dismantling, solar installers and EPC crews, plant O&M
+  teams, electricity distribution and substation maintenance, data centres, water
+  and sewage treatment, EV charging installers and biogas or biomass operators.
+  Private owner-run operators and mid-size contractors are the best fit; state
+  utilities and large PSUs are the slowest to approve.
+
+# Sub-types we target. weight = how good the hands-on work is for recording (0..1).
+# keywords drive web search; osm_tags drive OpenStreetMap discovery; tasks seed the
+# "hands-on work we could record" column (the agent tailors them per business).
+subtypes:
+  - name: recycling & sorting centre
+    weight: 1.0
+    keywords: [recycling plant, material recovery facility, waste sorting centre, plastic recycling unit]
+    osm_tags: ["amenity=recycling", "man_made=works"]
+    tasks: [sorting and baling mixed waste on the line, shredding and washing plastic flakes, hand-picking contamination off the belt]
+  - name: e-waste dismantling & recovery
+    weight: 1.0
+    keywords: [e-waste recycling company, e-waste dismantling unit, electronic scrap recycling]
+    osm_tags: ["amenity=recycling"]
+    tasks: [dismantling electronics with hand tools, separating PCBs and metals, depolluting screens and batteries]
+  - name: solar installer & EPC crew
+    weight: 0.95
+    keywords: [solar installer, rooftop solar company, solar EPC company, solar panel installation contractor]
+    osm_tags: []
+    tasks: [mounting and aligning solar modules on rails, pulling and crimping DC cables, commissioning and testing inverters]
+  - name: solar & wind plant O&M
+    weight: 0.9
+    keywords: [solar O&M company, wind farm O&M contractor, solar plant maintenance contractor]
+    osm_tags: ["power=plant"]
+    tasks: [cleaning and inspecting module strings, torque-checking mounting structures, fault finding on inverters and SCADA]
+  - name: electricity distribution & substation maintenance
+    weight: 0.9
+    keywords: [electricity distribution company, substation maintenance contractor, power utility contractor, discom]
+    osm_tags: ["power=substation"]
+    tasks: [terminating HT cables and joints, servicing transformers and switchgear, testing relays and earthing]
+  - name: data centre operations
+    weight: 0.85
+    keywords: [data centre, colocation data centre, data centre operator, server room facility]
+    osm_tags: ["telecom=data_center"]
+    tasks: [racking and cabling servers, terminating and testing fibre and copper, servicing UPS and cooling units]
+  - name: water & sewage treatment plant
+    weight: 0.85
+    keywords: [water treatment plant, sewage treatment plant contractor, STP ETP operator, water utility]
+    osm_tags: ["man_made=water_works", "man_made=wastewater_plant"]
+    tasks: [servicing pumps and valves, dosing and testing chemicals, cleaning filters and clarifiers]
+  - name: EV charging installer
+    weight: 0.8
+    keywords: [EV charging station installer, charging infrastructure company, EV charger maintenance company]
+    osm_tags: ["amenity=charging_station"]
+    tasks: [running and terminating LT supply cables, mounting and wiring chargers, commissioning and load testing]
+  - name: biogas & biomass plant
+    weight: 0.75
+    keywords: [biogas plant operator, biomass power plant, CBG plant operator]
+    osm_tags: ["power=plant"]
+    tasks: [feeding and mixing feedstock, servicing digesters and gas lines, monitoring and adjusting generators]
+  - name: smart metering & meter installation
+    weight: 0.7
+    keywords: [smart meter installation contractor, metering solutions company, energy meter manufacturer]
+    osm_tags: []
+    tasks: [installing and sealing energy meters, testing meter accuracy on the bench, wiring CT and PT connections in panels]
+
+# Web-search query templates. {kw} = a sub-type keyword, {area} = city or area.
+search_queries:
+  - "{kw} {area}"
+  - "{kw} {area} plant"
+  - "best {kw} in {area}"
+  - "{kw} company {area} owner"
+  - "{kw} {area} hiring"
+
+# Titles of people who can approve a 1-2 day filming visit, most decisive first.
+decision_maker_titles:
+  - Founder
+  - Co-Founder
+  - Owner
+  - Proprietor
+  - Managing Director
+  - CEO
+  - Director
+  - Partner
+  - Plant Head
+  - Site Head
+  - Operations Head
+  - Plant Manager
+  - Maintenance Manager
+  - EHS Manager
+
+# Businesses to drop even if they look relevant.
+exclude_if:
+  - state electricity boards and municipal bodies needing written government approval
+  - pure scrap trading and brokerage with no yard or processing of its own
+  - project developers and SPVs with no operating site or staff
+  - sales offices of equipment vendors and EPC consultants (desk work)
+  - legacy waste dumps and landfill sites with no sorting or processing
+  - sites with live electrical or gas hazards where a camera breaks safety rules
+  - data-centre brokers and sales offices with no floor of their own
+  - training centres and skill programmes with no live plant
+
+# How to estimate the number of hands-on workers when no number is published.
+workers_heuristic: >
+  A small recycling or dismantling yard has 10-40 hands; a sorting MRF or e-waste
+  plant 40-150; a solar EPC crew 6-25 per site; a substation or O&M team 10-40; a
+  data centre 15-60 technical staff. Multiply by sites or branches. Prefer
+  published numbers (website, LinkedIn employee range, job posts) over the
+  heuristic and say which you used.
+
+# Extra guidance for the LLM when judging fit.
+fit_notes: >
+  Sorting lines, dismantling, cable work and module installation give constant
+  hands-on footage, and a yard with real throughput beats a collection-only
+  operation. Private operators and mid-size contractors approve in days; utilities,
+  municipal bodies and PSUs take months. Prefer sites where PPE is worn properly,
+  since the footage has to look safe as well as skilled.

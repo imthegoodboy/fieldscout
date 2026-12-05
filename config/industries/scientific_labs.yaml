@@ -1,0 +1,117 @@
+# Industry profile — the only industry-specific input FieldScout needs.
+# Add a new industry by copying this file, or run:
+#   fieldscout profile "<Industry name>"      (the agent drafts one with the LLM for you to review)
+name: Scientific Labs
+slug: scientific_labs
+aliases: [scientific labs, science labs, research labs, laboratories, laboratory services, testing labs, labs]
+description: >
+  Laboratories where technicians and scientists prepare samples and run
+  instruments by hand: university and institute research labs, third-party testing
+  and certification labs, pharma and food quality-control labs, pathology and
+  histopathology labs, calibration and metrology labs, industrial R&D centres and
+  agri testing labs. Multi-site testing chains and institute central facilities
+  give the most recordable hours; a lab head or principal investigator can usually
+  approve a visit without a long corporate chain.
+
+# Sub-types we target. weight = how good the hands-on work is for recording (0..1).
+# keywords drive web search; osm_tags drive OpenStreetMap discovery; tasks seed the
+# "hands-on work we could record" column (the agent tailors them per business).
+subtypes:
+  - name: NABL testing & certification lab
+    weight: 1.0
+    keywords: [NABL accredited testing lab, material testing laboratory, third party inspection lab, NABL accredited lab]
+    osm_tags: []
+    tasks: [preparing and mounting test specimens, running tensile and hardness tests, recording and signing off test reports]
+  - name: calibration & metrology lab
+    weight: 0.95
+    keywords: [calibration laboratory, NABL calibration lab, metrology lab, instrument calibration services]
+    osm_tags: []
+    tasks: [calibrating pressure and temperature gauges against standards, adjusting instruments on the bench, handling gauge blocks in a temperature-controlled room]
+  - name: pharma quality-control lab
+    weight: 0.9
+    keywords: [pharma quality control lab, pharmaceutical testing laboratory, contract testing lab pharma, formulation lab]
+    osm_tags: ["healthcare=laboratory"]
+    tasks: [preparing HPLC mobile phases and standards, running dissolution and assay tests, weighing and titrating samples in a cleanroom]
+  - name: food & water testing lab
+    weight: 0.85
+    keywords: [food testing laboratory, water testing lab, FSSAI approved food lab, microbiology testing lab]
+    osm_tags: []
+    tasks: [homogenising and plating food samples, running microbiological cultures, titrating water samples for hardness and chlorine]
+  - name: industrial R&D centre
+    weight: 0.85
+    keywords: [R and D centre, product development lab, engineering research centre, innovation lab company]
+    osm_tags: ["amenity=research_institute"]
+    tasks: [building and wiring test rigs, soldering and debugging prototype boards, running durability and environmental tests]
+  - name: university or institute research lab
+    weight: 0.8
+    keywords: [university research lab, IIT research laboratory, central research facility, materials science lab]
+    osm_tags: ["amenity=university"]
+    tasks: [preparing samples for electron microscopy, setting up and running bench experiments, maintaining cell cultures and reagents]
+  - name: pathology & histopathology lab
+    weight: 0.8
+    keywords: [pathology laboratory, histopathology lab, cytology lab, molecular diagnostics lab]
+    osm_tags: ["healthcare=laboratory"]
+    tasks: [embedding and microtoming tissue blocks, staining slides and coverslipping, extracting DNA for molecular tests]
+  - name: agri soil & seed testing lab
+    weight: 0.7
+    keywords: [soil testing laboratory, seed testing lab, agri testing laboratory, fertiliser testing lab]
+    osm_tags: []
+    tasks: [drying and sieving soil samples, running germination tests on seeds, titrating soil nutrients and pH]
+  - name: cosmetics & consumer product testing lab
+    weight: 0.7
+    keywords: [cosmetics testing lab, personal care product testing lab, consumer product testing laboratory]
+    osm_tags: []
+    tasks: [preparing cream and lotion formulations, testing pH and viscosity, filling and labelling sample batches]
+
+# Web-search query templates. {kw} = a sub-type keyword, {area} = city or area.
+search_queries:
+  - "{kw} {area}"
+  - "{kw} {area} list"
+  - "best {kw} in {area}"
+  - "{kw} {area} lab head"
+  - "{kw} {area} careers"
+
+# Titles of people who can approve a 1-2 day filming visit, most decisive first.
+decision_maker_titles:
+  - Founder
+  - Co-Founder
+  - Owner
+  - Proprietor
+  - Managing Director
+  - CEO
+  - Director
+  - Chief Scientific Officer
+  - Technical Director
+  - Principal Investigator
+  - Lab Head
+  - Laboratory Manager
+  - Technical Manager
+  - Quality Manager
+  - Operations Manager
+
+# Businesses to drop even if they look relevant.
+exclude_if:
+  - government and public-sector labs that need tender or departmental approval
+  - clinical trial sites and bio-bank storage with patient-identifiable samples
+  - biosafety level 3 and 4 suites with strict containment rules
+  - software, analytics or data-science labs with no bench work
+  - equipment vendors and reagent dealers that only sell to labs
+  - coaching institutes and tuition centres that teach instead of test
+  - head offices of large CROs where one visit needs global legal sign-off
+  - labs under an accreditation suspension or with no live samples
+
+# How to estimate the number of hands-on workers when no number is published.
+workers_heuristic: >
+  A small private testing lab runs 6-20 staff; a mid-size NABL chain lab 20-80; a
+  pharma QC or formulation lab 15-60; a university central facility 5-25; a single
+  principal investigator's lab 3-10 (research students are still real hands).
+  Multiply by the number of labs or branches. Prefer published numbers (website,
+  LinkedIn employee range, job posts) over the heuristic and say which you used.
+
+# Extra guidance for the LLM when judging fit.
+fit_notes: >
+  Bench work with instruments, glassware and sample prep records well, and
+  microscope rooms, laminar hoods and cleanrooms look strong on camera. Avoid labs
+  whose day is mostly reports, spreadsheets or software. Multi-site testing chains
+  and institute central facilities beat a single small lab. An owner or lab head
+  decides in days; university and government administration is the slowest path.

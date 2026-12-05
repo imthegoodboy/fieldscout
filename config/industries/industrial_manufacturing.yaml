@@ -1,0 +1,119 @@
+# Industry profile — the only industry-specific input FieldScout needs.
+# Add a new industry by copying this file, or run:
+#   fieldscout profile "<Industry name>"      (the agent drafts one with the LLM for you to review)
+name: Industrial Manufacturing
+slug: industrial_manufacturing
+aliases: [industrial manufacturing, manufacturing, factories, factory work, industrial, production units]
+description: >
+  Plants and workshops that turn raw material into products on a shop floor:
+  assembly lines, sheet-metal and structural fabrication, welding shops, packaging
+  units, plastics and injection moulding, auto components, foundries and forging,
+  garment and textile units, food processing and furniture factories. Priority
+  goes to mid-size plants with a full shift of machine operators and a plant head
+  who can approve a visit this week.
+
+# Sub-types we target. weight = how good the hands-on work is for recording (0..1).
+# keywords drive web search; osm_tags drive OpenStreetMap discovery; tasks seed the
+# "hands-on work we could record" column (the agent tailors them per business).
+subtypes:
+  - name: assembly line plant
+    weight: 1.0
+    keywords: [assembly line factory, contract manufacturing plant, manufacturing unit, production plant]
+    osm_tags: ["industrial=factory", "man_made=works"]
+    tasks: [assembling parts at the line stations, driving fasteners with torque guns, testing and packing finished units]
+  - name: sheet metal & structural fabrication
+    weight: 1.0
+    keywords: [metal fabrication company, sheet metal fabrication unit, structural fabrication company, welding workshop]
+    osm_tags: ["craft=metal_construction", "craft=welder"]
+    tasks: [cutting and bending sheet on press brakes, MIG and TIG welding frames, grinding and finishing welds]
+  - name: CNC machine shop
+    weight: 0.95
+    keywords: [CNC machining company, CNC job work, VMC machining shop, precision parts manufacturer]
+    osm_tags: ["industrial=factory"]
+    tasks: [loading and setting jobs on CNC lathes, checking dimensions with micrometers, deburring and cleaning machined parts]
+  - name: packaging unit
+    weight: 0.9
+    keywords: [packaging manufacturer, corrugated box factory, flexible packaging company, packaging unit]
+    osm_tags: ["man_made=works"]
+    tasks: [running corrugation and printing machines, die cutting and gluing cartons, palletising and strapping bundles]
+  - name: plastics & injection moulding
+    weight: 0.9
+    keywords: [injection moulding company, plastic moulding unit, plastic components manufacturer]
+    osm_tags: ["industrial=factory"]
+    tasks: [setting moulds and adjusting machine parameters, trimming and inspecting moulded parts, regrinding sprues and scrap]
+  - name: auto component plant
+    weight: 0.9
+    keywords: [auto component manufacturer, auto parts plant, tier 2 auto supplier]
+    osm_tags: ["industrial=factory"]
+    tasks: [fixture loading on press and welding lines, inspecting parts with gauges, assembling sub-assemblies for OEMs]
+  - name: foundry & forging unit
+    weight: 0.85
+    keywords: [foundry, forging unit, casting company, die casting unit]
+    osm_tags: ["man_made=works"]
+    tasks: [pouring molten metal into moulds, fettling and grinding castings, setting and maintaining dies]
+  - name: garment & textile unit
+    weight: 0.75
+    keywords: [garment manufacturing unit, readymade garment factory, textile mill, export garment unit]
+    osm_tags: ["man_made=works"]
+    tasks: [stitching panels on industrial machines, cutting fabric from lay plans, checking and finishing garments]
+  - name: food processing plant
+    weight: 0.75
+    keywords: [food processing plant, snack manufacturing unit, spice processing unit, beverage plant]
+    osm_tags: ["industrial=factory"]
+    tasks: [operating filling and sealing lines, mixing and blending batches, cleaning and sanitising equipment]
+  - name: furniture factory
+    weight: 0.75
+    keywords: [furniture factory, modular furniture manufacturing unit, office furniture manufacturer]
+    osm_tags: ["man_made=works", "craft=carpenter"]
+    tasks: [cutting and edge banding boards, drilling and assembling flat-pack units, sanding and lacquering panels]
+
+# Web-search query templates. {kw} = a sub-type keyword, {area} = city or area.
+search_queries:
+  - "{kw} {area}"
+  - "{kw} {area} plant"
+  - "{kw} companies in {area}"
+  - "{kw} {area} hiring operators"
+  - "{kw} manufacturer {area} owner"
+
+# Titles of people who can approve a 1-2 day filming visit, most decisive first.
+decision_maker_titles:
+  - Founder
+  - Co-Founder
+  - Owner
+  - Proprietor
+  - Managing Director
+  - CEO
+  - Director
+  - Partner
+  - Works Manager
+  - Plant Head
+  - Factory Manager
+  - Production Head
+  - Operations Head
+  - HR Manager
+
+# Businesses to drop even if they look relevant.
+exclude_if:
+  - trading houses and stockists that only buy, store and resell
+  - sales offices and corporate head offices with no plant on site
+  - chemical and hazardous-process plants where a camera breaks safety rules
+  - fully automated lines run from a control room with nobody at the bench
+  - government ordnance factories and defence units needing security clearance
+  - skill-development and ITI training institutes with no real orders
+  - units that only pick, pack and forward goods made by someone else
+  - plants under shutdown, insolvency or a pollution board stop-work order
+
+# How to estimate the number of hands-on workers when no number is published.
+workers_heuristic: >
+  A small workshop has 5-20 workers on the floor; a mid-size plant 30-120; a large
+  factory or multi-line unit 150-600. Multiply by the number of plants or shifts.
+  Prefer published numbers (website, MCA filings, LinkedIn employee range, job
+  posts) over the heuristic and say which you used.
+
+# Extra guidance for the LLM when judging fit.
+fit_notes: >
+  Long, repeatable machine and bench work is exactly what we want: welding, setting
+  up machines, moulding, assembly, cutting. Mid-size plants running two or three
+  shifts with many operators beat boutique studios. An owner or works manager can
+  say yes in a day; group head offices and PSUs are slow. Prefer plants where PPE
+  is worn properly, since the footage has to look safe as well as skilled.

@@ -116,12 +116,17 @@ def truncate_note(note: str, max_chars: int | None = None) -> str:
 
 @dataclass
 class LinkedInResult:
-    """Outcome of one LinkedIn action. Failures are reported, never raised."""
+    """Outcome of one LinkedIn action. Failures are reported, never raised.
+
+    ``action`` is one of ``"message"``, ``"connection_request"``, ``"status"``
+    or ``"login"``. ``status`` is one of ``"sent"``, ``"already_pending"``,
+    ``"already_connected"``, ``"not_connected"``, ``"connected"``, ``"pending"``,
+    ``"failed"`` or ``"not_logged_in"``.
+    """
 
     ok: bool
-    action: str  # "message" | "connection_request" | "status" | "login"
-    status: str  # "sent" | "already_pending" | "already_connected" | "not_connected" |
-    # "connected" | "pending" | "failed" | "not_logged_in"
+    action: str
+    status: str
     profile_url: str
     detail: str = ""
     screenshot: str | None = None  # path of screenshot taken after the action
@@ -492,7 +497,10 @@ class LinkedInClient:
     # ------------------------------------------------------------------- browser
     def _require_page(self) -> Page:
         if self.page is None:
-            raise RuntimeError("LinkedInClient is not open - use it as a context manager ('with LinkedInClient() as li:')")
+            raise RuntimeError(
+                "LinkedInClient is not open - use it as a context manager "
+                "('with LinkedInClient() as li:')"
+            )
         return self.page
 
     def _logged_in_page(self, page: Page) -> bool:

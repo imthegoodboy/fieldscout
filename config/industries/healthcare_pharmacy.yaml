@@ -1,0 +1,126 @@
+# Industry profile — the only industry-specific input FieldScout needs.
+# Add a new industry by copying this file, or run:
+#   fieldscout profile "<Industry name>"      (the agent drafts one with the LLM for you to review)
+name: Healthcare and Pharmacy
+slug: healthcare_pharmacy
+aliases: [healthcare, health care, pharmacy, hospitals, clinics, diagnostics, healthcare and pharmacy, healthcare & pharmacy, medical centres]
+description: >
+  Places where clinical and technical staff work with their hands on patients,
+  samples or medicines: hospitals, polyclinics, diagnostic and imaging centres,
+  pathology labs, dental clinics and dental labs, physiotherapy, dialysis, eye
+  and IVF centres, pharmacies and veterinary clinics. Best targets are
+  multi-branch chains and owner-run clinics with a back-of-house lab or workshop,
+  where most of the recordable work happens away from patient-facing areas.
+
+# Sub-types we target. weight = how good the hands-on work is for recording (0..1).
+# keywords drive web search; osm_tags drive OpenStreetMap discovery; tasks seed the
+# "hands-on work we could record" column (the agent tailors them per business).
+subtypes:
+  - name: dental laboratory (prosthetics)
+    weight: 1.0
+    keywords: [dental lab, dental laboratory, denture making lab, zirconia crown lab]
+    osm_tags: []
+    tasks: [pouring and trimming dental impressions, waxing up and casting metal crowns, finishing and polishing zirconia restorations]
+  - name: pathology lab
+    weight: 0.9
+    keywords: [pathology lab, NABL accredited pathology lab, histopathology laboratory, blood collection centre chain]
+    osm_tags: ["healthcare=laboratory"]
+    tasks: [sectioning and staining tissue samples, running haematology analysers, aliquoting and labelling blood samples]
+  - name: veterinary clinic & pet hospital
+    weight: 0.85
+    keywords: [veterinary clinic, pet hospital, veterinary polyclinic, animal hospital]
+    osm_tags: ["amenity=veterinary"]
+    tasks: [cleaning wounds and suturing animals, placing IV lines and drawing blood, scaling teeth and trimming nails]
+  - name: physiotherapy & rehab clinic
+    weight: 0.75
+    keywords: [physiotherapy clinic, physiotherapy centre, sports injury rehab centre]
+    osm_tags: ["healthcare=physiotherapist"]
+    tasks: [manual therapy and joint mobilisation, supervising rehab exercises on gym equipment, applying ultrasound and IFT therapy]
+  - name: dialysis centre
+    weight: 0.75
+    keywords: [dialysis centre, dialysis unit chain, haemodialysis centre]
+    osm_tags: []
+    tasks: [cannulating fistula needles, priming and setting up the dialyser, checking machine pressures and alarms]
+  - name: diagnostic & imaging centre
+    weight: 0.7
+    keywords: [diagnostic centre, CT MRI scan centre, imaging centre, diagnostic chain]
+    osm_tags: []
+    tasks: [positioning patients for CT and MRI scans, running X-ray and ultrasound studies, preparing contrast and calibration phantoms]
+  - name: dental clinic
+    weight: 0.7
+    keywords: [dental clinic, dental clinic chain, multispeciality dental clinic]
+    osm_tags: ["amenity=dentist"]
+    tasks: [scaling and polishing teeth, taking impressions for crowns, root canal treatment with rotary files]
+  - name: eye clinic & optical lens lab
+    weight: 0.65
+    keywords: [eye clinic, eye hospital, optical showroom, spectacle lens fitting lab]
+    osm_tags: ["shop=optician"]
+    tasks: [edging and fitting spectacle lenses, adjusting frames to the face, running refraction and eye pressure tests]
+  - name: IVF & fertility centre
+    weight: 0.6
+    keywords: [IVF centre, fertility clinic, IVF hospital, embryology lab]
+    osm_tags: ["amenity=clinic"]
+    tasks: [handling embryos under a laminar hood, ICSI micromanipulation, freezing and storing straws in liquid nitrogen]
+  - name: hospital
+    weight: 0.55
+    keywords: [multi speciality hospital, super speciality hospital, hospital chain, nursing home]
+    osm_tags: ["amenity=hospital"]
+    tasks: [preparing and sterilising instrument sets in CSSD, dressing wounds and assisting minor procedures, setting up and checking ICU equipment]
+  - name: pharmacy chain
+    weight: 0.4
+    keywords: [pharmacy chain, medical store, medical shop, retail pharmacy outlets]
+    osm_tags: ["amenity=pharmacy"]
+    tasks: [reading prescriptions and dispensing medicines, blister packing and labelling doses, rotating stock and pulling expired batches]
+
+# Web-search query templates. {kw} = a sub-type keyword, {area} = city or area.
+search_queries:
+  - "{kw} {area}"
+  - "{kw} {area} branches"
+  - "best {kw} in {area}"
+  - "{kw} {area} owner contact"
+  - "{kw} {area} careers"
+
+# Titles of people who can approve a 1-2 day filming visit, most decisive first.
+decision_maker_titles:
+  - Founder
+  - Co-Founder
+  - Owner
+  - Proprietor
+  - Managing Director
+  - CEO
+  - Director
+  - Medical Director
+  - Partner
+  - Head of Operations
+  - Operations Manager
+  - Clinic Manager
+  - Lab Manager
+  - Chief Technician
+
+# Businesses to drop even if they look relevant.
+exclude_if:
+  - government hospitals and public health departments (tender-based approvals take months)
+  - patient-facing wards, ICUs and operation theatres where filming would expose patient identity
+  - corporate hospital groups where a single site visit needs central legal and PR approval
+  - single-doctor consultation rooms with no procedure, lab or dispensary work
+  - online pharmacies and teleconsultation apps with no physical site
+  - medical stores that mostly sell cosmetics and general merchandise
+  - sample collection points with no analyser or processing on site
+  - nursing colleges and training institutes (students, not real staff)
+  - medicine wholesalers and pharma distributors
+
+# How to estimate the number of hands-on workers when no number is published.
+workers_heuristic: >
+  A single clinic has 4-10 staff, of whom 2-5 do hands-on work; a small hospital
+  30-80 staff; a 100-bed multi-speciality hospital 150-400; a dental, pathology or
+  optical lab 5-25; a pharmacy outlet 3-6. Multiply outlets by the branch count for
+  chains. Prefer published numbers (website, LinkedIn employee range, job posts)
+  over the heuristic and say which you used.
+
+# Extra guidance for the LLM when judging fit.
+fit_notes: >
+  Lab and workshop rooms (dental lab, pathology, dialysis, veterinary,
+  physiotherapy) record best because the work is repetitive and patients can stay
+  out of frame; pharmacy counter work is the weakest sub-type here. Chains with
+  many branches or one large lab beat single consultation rooms. Owner-run and
+  partner-run clinics decide fastest; hospital groups are the slowest.
