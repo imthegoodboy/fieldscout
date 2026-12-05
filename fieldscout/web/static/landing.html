@@ -129,7 +129,7 @@
         ["High / medium / low priority", `${r.priority.High} / ${r.priority.Medium} / ${r.priority.Low}`],
         ["Model cost for the whole run", `$${Number(r.cost_usd).toFixed(2)}`],
       ];
-      if (r.minutes) rows.push(["Time from start to sheet", `${Math.round(r.minutes)} min`]);
+      if (r.minutes) rows.push(["Start to finished sheet (wall clock)", `${Math.round(r.minutes)} min`]);
       document.getElementById("numList").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
       document.getElementById("numbers").hidden = false;
     }).catch(() => {});

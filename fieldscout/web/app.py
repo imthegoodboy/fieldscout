@@ -122,6 +122,16 @@ def about() -> str:
     return (STATIC / "landing.html").read_text(encoding="utf-8")
 
 
+def _wall_minutes(run: dict) -> float | None:
+    """Start-to-finish wall-clock time of a run (includes any pauses/resumes)."""
+    from datetime import datetime
+
+    try:
+        return round((datetime.fromisoformat(run["finished_at"]) - datetime.fromisoformat(run["started_at"])).total_seconds() / 60, 1)
+    except (TypeError, ValueError, KeyError):
+        return None
+
+
 @app.get("/api/public/summary")
 def public_summary() -> dict:
     """Aggregate numbers of the latest finished run, for the landing page. No names or contact details."""
@@ -142,7 +152,8 @@ def public_summary() -> dict:
                 "rejected": st["by_status"].get("dropped", 0) + st["by_status"].get("disqualified", 0),
                 "ranked": st["ranked"], "priority": st["priority"], "with_contact": st["with_named_contact"],
                 "with_verified_contact": st["with_verified_contact"], "messages": msgs,
-                "minutes": stats.get("duration_minutes"), "cost_usd": st["usage"]["cost_usd"], "llm_calls": st["usage"]["calls"],
+                "minutes": _wall_minutes(r) or stats.get("duration_minutes"), "cost_usd": st["usage"]["cost_usd"],
+                "llm_calls": st["usage"]["calls"],
                 "types": [{"name": t["sub_type"], "n": t["n"]} for t in types if t["sub_type"]]},
     }
 

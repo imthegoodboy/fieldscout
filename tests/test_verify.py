@@ -61,3 +61,10 @@ def test_query_budget_spreads_over_subtypes():
     assert len(qs) <= 30
     assert len({q["subtype"] for q in qs}) >= 6
     assert all("{" not in q["q"] for q in qs)
+
+
+def test_third_party_text_needs_the_full_business_name():
+    assert not verify.business_named_in("Service Clone", "At Clone, I'm building general-purpose androids")
+    assert verify.business_named_in("Service Clone", "Founder at Service Clone, Delhi")
+    assert verify.business_named_in("Acme Phone Care Pvt Ltd", "Owner - Acme Phone Care | LinkedIn")
+    assert verify.business_named_in("Cashify", "Mandeep Manocha - Cashify | LinkedIn")

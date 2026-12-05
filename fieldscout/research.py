@@ -14,7 +14,7 @@ from .config import settings
 from .discover import generic_words
 from .fetch import fetch, find_emails, find_phones, pick_pages
 from .search import SearchError, domain_of, is_directory, search
-from .verify import (looks_like_person, name_in_text, normalise_linkedin, parse_linkedin_title, person_in_text,
+from .verify import (business_named_in, looks_like_person, name_in_text, normalise_linkedin, parse_linkedin_title, person_in_text,
                      quote_supported, slug_matches_name, valid_email, email_matches_domain, distinctive_tokens, fold)
 
 Log = Callable[[str], None]
@@ -218,7 +218,7 @@ def confirm_linkedin_people(company: dict, cands: list[dict], log: Log | None = 
     for i, c in enumerate(cands):
         v = verdicts.get(i) or {}
         quote = (v.get("quote") or "").strip()
-        if not v.get("works_there") or not quote_supported(quote, c["evidence"]) or not name_in_text(company["name"], quote, generic):
+        if not v.get("works_there") or not quote_supported(quote, c["evidence"]) or not business_named_in(company["name"], quote):
             continue
         verified = bool(c["slug_ok"] and v.get("current", True))
         note = ("LinkedIn result says they work here" + ("" if v.get("current", True) else " (possibly past role)")

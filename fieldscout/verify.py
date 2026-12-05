@@ -152,3 +152,17 @@ def email_matches_domain(email: str, website: str) -> bool:
     d = domain_of(website)
     e = email.lower()
     return bool(d) and (e.endswith("@" + d) or e.endswith("." + d))
+
+
+def business_named_in(name: str, text: str, generic: set[str] | frozenset[str] = frozenset()) -> bool:
+    """Strict version for third-party text (e.g. a LinkedIn headline): the full business name must appear,
+    unless the name has two or more distinctive words and all of them appear. Stops 'Service Clone' matching
+    someone who works at a different company called 'Clone'."""
+    ft = f" {fold(text)} "
+    if f" {fold(name)} " in ft:
+        return True
+    nn = norm_name(name)
+    if len(nn.split()) >= 2 and f" {nn} " in ft:  # e.g. "Acme Repairs Pvt Ltd" -> "acme repairs"
+        return True
+    toks = distinctive_tokens(name, generic)
+    return len(toks) >= 2 and all(f" {t} " in ft for t in toks)

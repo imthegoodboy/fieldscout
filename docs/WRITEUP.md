@@ -42,7 +42,32 @@ contains their name; otherwise they are flagged "check by hand". The LLM then pi
 ## 2. How I checked it
 
 Rule zero: the model never answers from memory, and nothing is kept unless it can be traced to a fetched page.
-TBD_CHECK
+
+**Automatic checks (every row).** 487 unique businesses were found; the top 150 by pre-score were queued and 90 read
+in depth. Code rejected 25 of those: 20 for fit (training institutes, pure sellers, an architecture firm sharing a
+brand name) and 5 with no independent proof. Every business in the sheet has a live website that shows its name, a
+map listing, or a LinkedIn company page; the *Agent verification* column says which. Every person in the sheet appears
+on the business's own site or in a LinkedIn result that the model had to quote and code re-checked.
+
+**My review of the 50 the agent first produced** (I read every row and opened the pages behind anything that looked
+off):
+
+| | Rows | What |
+|---|---|---|
+| Right first time | 42 | Business, type, size estimate and contact (or honest blank) all held up. |
+| Fixed | 3 | LappyLane: "contact" was a customer testimonial ("Software Engineer") → removed. Service Clone: contact was a technician → kept only as backup. "Medical Equipment Service Center" was a page title → renamed to the business name on its site, Medi Home Care (marked *Edited by hand*). |
+| Removed | 5 | Samsung Service Centers and Bosch Car Service (brand directories, corporate approvals); myTVS (JavaScript-only site, size unreadable, "1 site, 5 workers" unsupported); "Bike Service Center Dwarka" (page says it is now Ride N Repair, already listed); Bio Medical Solution (site is part template text: "lorem ipsum", a "John Doe" team member, and sells lab equipment rather than repairing it). |
+
+The next five qualified businesses moved up to fill the list. **How I caught them:** implausible numbers for a known
+brand, contact titles that can't approve a visit, page titles used as names, and template text on the site. Each
+catch became a rule in code so the next run doesn't repeat it: placeholder names are rejected, the main contact must
+hold a deciding role (a verified person with no stated role is allowed but flagged "role not stated in source"), and a
+LinkedIn headline must contain the full business name (this caught "Service Clone" being matched to someone building
+robots at a company called "Clone").
+
+**Honest gap:** only 16 of the 50 have a named, verified decision-maker. Small repair shops rarely list owners
+online, and free search engines rate-limited the LinkedIn lookups. The other 34 have a published email (39 of 50) or
+phone (44 of 50); their first channel is email or phone/WhatsApp. *Checked by you* stays "No" until I phone or visit.
 
 ## 3. Outreach
 
@@ -51,7 +76,17 @@ TBD_CHECK
 sender's own logged-in browser (Playwright): a connection request with the note, or a DM if already connected.
 `TEST_MODE=true` redirects every message to my own inbox and LinkedIn while recording the intended recipient.
 
-TBD_MESSAGES
+**Opening email** (written by the agent for #2 NewAgain, a 12-city device refurbisher; Co-Founder & CEO found on LinkedIn):
+
+> **Subject:** Record your refurbishment work for AI training
+> Rajnish, we pay businesses to record their hands-on work, like RAM upgrades or device polishing, with a small
+> cap-mounted camera. Work continues as usual, no setup needed. Could we schedule a 10-minute call this week?
+> imthegoodboy, Partnerships, Human Archive. Reply 'no' and I won't follow up.
+
+**LinkedIn note** (≤300 characters):
+
+> Rajnish, we pay to record your team's refurbishment work (e.g., diagnostics, polishing) with a cap camera.
+> No disruption. Quick call this week?
 
 **Follow-ups.** Day 0 email + LinkedIn note; day 3 email follow-up in-thread; day 6 LinkedIn DM (only once
 accepted); day 10 polite close. It stops on any reply, an opt-out phrase ("not interested", "stop"…), a bounce, or
@@ -64,7 +99,21 @@ when the note quota is used up.
 
 ## 4. Numbers
 
-TBD_NUMBERS
+| | Delhi NCR repair run |
+|---|---|
+| Wall-clock time | 54 min start to sheet (including two restarts while I tuned search); ~35–40 min for a clean run: discovery ~18, research of 90 businesses ~13, scoring and writing ~8 |
+| Model cost | **$0.20** for 376 Mistral calls (mostly Mistral Small); search is free; Composio and Vercel free tiers |
+| Output | 50 ranked (19 High, 31 Medium), 275 drafted messages, Google Sheet + XLSX + CSV |
+
+**Expected results from 50** (cold outreach to owner-run Indian SMBs with a paid offer; email alone underperforms, so
+I count the phone/WhatsApp follow-up the sheet sets up): **8–12 replies** (16–24%), **4–6 calls**, **2–3 confirmed
+visits** in the first two weeks. The 19 High-priority rows (chains, refurbishers, medical-equipment repair) should
+produce most of them.
+
+**500?** Yes. Discovery and research scale linearly: ~7 businesses a minute with free search, so 500 researched takes
+about 75–90 minutes and roughly $2 of model calls. The limits are free-search rate limits (fix: a $50 Serper plan, or
+run cities in parallel) and sending (40 emails and 15 LinkedIn actions a day per account: 500 first touches take
+about 2 weeks per inbox, so add inboxes or lean on phone/WhatsApp).
 
 ## 5. What's left
 
