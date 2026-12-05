@@ -21,11 +21,11 @@ search:
   #   mistral_web - Mistral built-in web search (uses MISTRAL_API_KEY, paid per call)
   providers: [ddgs, mistral_web]
   region: in-en
-  ddgs_backends: [auto, duckduckgo]   # rotated when one engine returns nothing
+  ddgs_backends: [yahoo, bing, google, auto]   # tried in order; DuckDuckGo itself is skipped when it rate-limits
   paid_fallback_for_site_queries: false   # don't spend Mistral web-search calls on site:linkedin.com lookups
   results_per_query: 10
   min_interval_seconds: 2.0
-  cooldown_seconds: 45          # pause for all workers when the free engines start refusing
+  cooldown_seconds: 20          # pause for all workers when every engine refuses
   cache_days: 14
 
 discovery:

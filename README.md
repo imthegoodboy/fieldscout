@@ -1,134 +1,185 @@
+<p align="center">
+  <img src="docs/screenshots/landing.png" alt="FieldScout landing page" width="100%">
+</p>
+
 # FieldScout
 
-**An AI business-development agent.** Give it an industry and a city. It comes back with a ranked list of
-real, checkable businesses and the right person to contact at each, writes the first email and LinkedIn
-note, sends them, and follows up until someone replies.
+**Give it an industry and a city. Get back the businesses that will say yes.**
 
-Built for Human Archive's partnerships brief: find workplaces with skilled, hands-on work (repair
-workshops, labs, factories, clinics…) that will host a 1–2 day paid filming visit, and line them up fast.
+FieldScout is an open-source AI business-development agent. It finds real workshops, labs and factories, traces the
+one person who can approve a visit, ranks them, writes the first email and LinkedIn note for each, sends them, and
+follows up until someone answers. Built for Human Archive's partnerships brief: line up businesses with skilled,
+hands-on work that will host a 1–2 day paid filming visit.
 
+<p>
+  <a href="https://fieldscout-woad.vercel.app"><b>Live showcase</b></a> ·
+  <a href="#demo-video"><b>Demo video</b></a> ·
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="docs/WRITEUP.md"><b>Write-up</b></a>
+</p>
+
+```bash
+fieldscout run "Repair and Servicing" "Delhi NCR"   # find, verify, rank, write messages, export the sheet
+fieldscout outreach 3 --top 10                      # first email + LinkedIn note to the top 10
+fieldscout followup                                 # daily: check replies, send what's due
+fieldscout web                                      # the same, in a browser app
 ```
-fieldscout run "Repair and Servicing" "Delhi NCR"        # find, verify, rank, write messages, export
-fieldscout outreach 1 --top 10                            # send first email + LinkedIn note to the top 10
-fieldscout followup                                       # daily: check replies, send due follow-ups
-fieldscout web                                            # the same thing in a browser app
+
+## What it looks like
+
+| Run in progress | Ranked prospects |
+|---|---|
+| ![Run ticket with seven stages](docs/screenshots/run.png) | ![Ranked prospect table](docs/screenshots/prospects.png) |
+| **Why the agent trusts a business** | **Outreach board** |
+| ![Business detail with checks, sources and messages](docs/screenshots/drawer.png) | ![Outreach sequence status](docs/screenshots/outreach.png) |
+
+<sub>Personal names, emails and phone numbers are blurred in these screenshots.</sub>
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Industry + city] --> B[1 Profile<br/>sub-types, search phrases,<br/>map tags, titles]
+    B --> C[2 Discover<br/>web search, list articles,<br/>OpenStreetMap]
+    C --> D[3 Research<br/>website pages, LinkedIn<br/>people + company size]
+    D --> E[4 Qualify<br/>LLM fit scores +<br/>code verification]
+    E --> F[5 Rank<br/>weighted score,<br/>why-this-one line]
+    F --> G[6 Write<br/>email, LinkedIn note,<br/>follow-ups]
+    G --> H[7 Export<br/>Google Sheet, XLSX, CSV]
+    H --> I[Outreach<br/>Gmail via Composio,<br/>LinkedIn via browser]
+    I -->|reply / opt-out / bounce| J[Stop]
 ```
 
-## What it does
-
-| Step | What happens | Data source / tool |
+| Stage | What happens | Tools |
 |---|---|---|
-| 1. Profile | Loads the industry's targeting profile (sub-types, search phrases, map tags, decision-maker titles). Unknown industry → the LLM drafts one and saves it to `config/industries/` for you to review. | YAML, Mistral |
-| 2. Discover | ~60 web searches spread over sub-types × areas × query templates; reads "top 10" list articles; pulls mapped places from OpenStreetMap. The LLM only *labels* results and copies names out of them — every name is then string-matched against the text it came from. Duplicates merge by name/domain; repeated map names reveal chains. | DuckDuckGo/Bing/Brave via `ddgs` (free), OpenStreetMap Nominatim + Overpass (free), optional Serper / Mistral web search |
-| 3. Research | For the top ~110 candidates: finds the official site, reads home/about/team/contact/branches pages, extracts branches, team size, services and named people **with exact quotes** (quotes are re-checked against the page). Searches LinkedIn (`site:linkedin.com/in "<company>" founder OR owner…`) for decision-makers and the company page for employee counts. | httpx + BeautifulSoup, Mistral Small, web search |
-| 4. Qualify & verify | The LLM scores hands-on skill, scale and decision speed from the evidence only, estimates workers and lists 2–3 recordable tasks. Deterministic checks score contactability and evidence. **A business with no independent proof (live site showing its name, map listing, LinkedIn page) is dropped.** | Mistral Medium + code checks |
-| 5. Rank | Final score = weighted sum (weights in `config/agent.yaml`). Top N ranked; the LLM writes the comparative "why this company" line. | |
-| 6. Write | Opening email, LinkedIn connection note (≤300 chars), follow-up email, LinkedIn follow-up, closing email — personalised with the business's own tasks, checked for length/placeholders. | Mistral Medium, `config/org.yaml` |
-| 7. Export | Google Sheet (service account) + XLSX + CSV with every column the brief asks for, plus score, contact details and the agent's verification notes. | gspread, openpyxl |
-| 8. Outreach | Email through Gmail via **Composio** (or plain SMTP). LinkedIn through a real logged-in browser (Playwright) — connection note if not connected, DM if connected. Follow-ups by schedule; stops on reply, opt-out or bounce. | Composio, Playwright |
+| Profile | Loads the industry's targeting profile. Unknown industry: the LLM drafts one and saves it to `config/industries/` for review. | YAML, Mistral |
+| Discover | ~60 searches spread over sub-types × areas × phrasing; opens "top 10" articles; pulls mapped places from OpenStreetMap. The LLM only labels results and copies names out of them. | DuckDuckGo/Bing/Brave via `ddgs` (free), OpenStreetMap Nominatim + Overpass (free), optional Serper or Mistral web search |
+| Research | Finds the official site, reads home/about/team/contact/branch pages, extracts branches, team size, services and named people with exact quotes. Searches LinkedIn for decision-makers and the company page for employee counts. | httpx, BeautifulSoup, Mistral Small |
+| Qualify | Scores hands-on skill, scale and decision speed from the evidence only; estimates workers; lists 2–3 recordable tasks. Code scores contactability and evidence. Unprovable businesses are rejected. | Mistral Medium + rules |
+| Rank | Weighted score (weights in `config/agent.yaml`), priority High/Medium/Low, and a comparative "why this company". | |
+| Write | Opening email, LinkedIn note (≤300 chars), follow-up email, LinkedIn follow-up, closing email, checked for length and placeholders. | Mistral Medium, `config/org.yaml` |
+| Export | Every column the brief asks for, plus score, contact details and the agent's verification notes. | Composio Google Sheets or a service account, openpyxl |
+| Outreach | Gmail through Composio (or SMTP). LinkedIn through your own logged-in browser (Playwright). Stops on reply, opt-out or bounce. | Composio, Playwright |
 
-### How it avoids invented names
+### Nothing is invented
 
-*"One invented name hurts more than ten missing ones."* So the LLM is never asked to *know* anything —
-only to pick things out of text FieldScout fetched:
+The brief says one invented name hurts more than ten missing ones. So the model is never asked to *know* anything:
 
-- Every business name must literally appear in the search result / article / map entry it came from.
-- Every person must appear on the company's own website **or** in a LinkedIn search result that also mentions
-  the company. LinkedIn people are marked *verified* only if the profile URL contains their name (search
-  engines sometimes glue two results' titles together — this catches it). Others are shown as "Check this person".
-- Every fact (branches, team size, city) needs a quote that is found again in the page text, or it is discarded.
-- If no real person can be traced, the contact cells stay **empty** rather than guessed. Emails are only ones
-  published on the site; guessing `firstname@domain` is off by default.
+- **Names must be on the page.** A business or person is kept only if the name literally appears in the search result, article, map entry or website it came from.
+- **Quotes are checked again.** Branch counts and team sizes need a quote that is found word for word in the page, containing the same number.
+- **People are tied to the business.** A LinkedIn profile counts only if its own search result mentions the business (the model must quote it; code re-checks the quote) and the profile address matches the name. Website people must have a staff title, so testimonials don't sneak in.
+- **No proof, no row.** Without a live website showing its name, a map listing or a company page, a business goes to the *Rejected* list with the reason.
+- **Empty beats guessed.** If no person can be traced, the contact cells stay empty. Emails are only ones published by the business.
 
-## Setup (10 minutes)
+## Quick start
 
-Requirements: Python 3.10+, Windows/macOS/Linux.
+Python 3.10+.
 
 ```bash
 git clone https://github.com/imthegoodboy/fieldscout && cd fieldscout
-python -m venv .venv
-.venv/Scripts/activate            # macOS/Linux: source .venv/bin/activate
+python -m venv .venv && .venv/Scripts/activate      # macOS/Linux: source .venv/bin/activate
 pip install -e .
-playwright install chromium       # only needed for LinkedIn sending
-cp .env.example .env              # then fill it in (see below)
-fieldscout doctor                 # checks every key and connection
+cp .env.example .env                                 # add MISTRAL_API_KEY (the only key needed to research)
+fieldscout doctor                                    # checks keys and connections
+fieldscout run "Repair and Servicing" "Delhi NCR"
+fieldscout web                                       # http://127.0.0.1:8765
 ```
 
-| Setting in `.env` | Needed for | How to get it |
-|---|---|---|
-| `MISTRAL_API_KEY` | research (required) | console.mistral.ai → API keys |
-| `COMPOSIO_API_KEY` | sending email | app.composio.dev → Settings → API key. Then run `fieldscout connect-gmail` and approve Gmail access in the browser. |
-| `SENDER_NAME`, `SENDER_TITLE`, `SENDER_PHONE` | signature in messages | you |
-| `TEST_MODE=true`, `TEST_EMAIL`, `TEST_LINKEDIN_URL` | safe demo | your own (or a friend's) email and LinkedIn profile. **While test mode is on, nothing reaches a business.** |
-| `GOOGLE_SERVICE_ACCOUNT_FILE`, `SHEET_SHARE_WITH` | Google Sheet export | Google Cloud → enable Sheets + Drive API → create service account → JSON key → save as `secrets/service-account.json`. Either share an existing sheet with the service account's email and set `GOOGLE_SHEET_ID`, or leave it empty and FieldScout creates one and shares it with `SHEET_SHARE_WITH`. |
-| LinkedIn | sending DMs | `fieldscout linkedin-login` opens a browser; log in once, the session is saved in `data/linkedin_browser/`. |
-| `EMAIL_PROVIDER=smtp` + `SMTP_USER`/`SMTP_PASSWORD` | alternative to Composio | Gmail → App passwords |
-
-## Running it for a new industry or city
+To send:
 
 ```bash
-fieldscout industries                                   # 7 profiles ship with it
-fieldscout run "Scientific Labs" "Hyderabad" -n 50
-fieldscout run "Dental labs" "Pune"                     # unknown industry: profile drafted + saved, then the run continues
+# Email (Composio Gmail): add COMPOSIO_API_KEY to .env, then
+fieldscout connect-gmail            # approve Gmail in the browser
+fieldscout connect-sheets           # optional: Google Sheets export, no Google Cloud setup
+# LinkedIn: log in once in the automation browser (session is saved locally)
+playwright install chromium && fieldscout linkedin-login
+fieldscout test-send --email --linkedin
 ```
 
-Everything that is specific to an industry, a city, the sender or the offer lives in `config/`, not in code:
+**Test mode is on by default** (`TEST_MODE=true`): every email goes to `TEST_EMAIL` and every LinkedIn message to
+`TEST_LINKEDIN_URL`. The intended recipient is recorded and shown, but no business is contacted.
 
-- `config/industries/*.yaml` — sub-types (with how valuable their footage is), search phrases, OpenStreetMap tags, recordable tasks, decision-maker titles, exclusions, worker-estimate heuristic.
-- `config/cities.yaml` — metro regions split into areas (Delhi NCR → Delhi, Gurugram, Noida, Ghaziabad, Faridabad). Any other city works without an entry.
-- `config/org.yaml` — who you are, the ask, what makes a good fit, rules every message must follow.
-- `config/agent.yaml` — models, search budget, scoring weights, priority thresholds, follow-up sequence, daily limits, send window.
-- `config/linkedin.yaml` — LinkedIn UI labels/selectors (LinkedIn changes them; fix here, not in code).
+## Commands
 
-## Outreach and follow-ups
+| Command | What it does |
+|---|---|
+| `fieldscout run INDUSTRY CITY [-n 50]` | Full pipeline to a ranked, exported list |
+| `fieldscout resume RUN` | Continue a stopped or failed run where it left off |
+| `fieldscout show RUN` / `runs` | Ranked list / list of runs |
+| `fieldscout outreach RUN --top N [--channels email,linkedin]` | Start the sequence and send step 1 |
+| `fieldscout followup` | Check replies, send due follow-ups (schedule daily) |
+| `fieldscout mark ID replied\|opted_out\|paused\|checked` | Record a reply that came by phone/WhatsApp, or a manual check |
+| `fieldscout export RUN [--sheets]` | CSV + XLSX (+ Google Sheet) |
+| `fieldscout profile INDUSTRY` / `industries` | Show or draft a targeting profile / list them |
+| `fieldscout connect-gmail` / `connect-sheets` / `linkedin-login` | One-time connections |
+| `fieldscout doctor` / `test-send` | Health check / send one test message |
+| `fieldscout web` | Browser app |
+| `fieldscout publish-run RUN --to URL` | Copy a finished run into a hosted instance |
 
-Default sequence (edit in `config/agent.yaml`):
+## Configuration: nothing industry-specific is in the code
+
+| File | What lives there |
+|---|---|
+| `config/industries/*.yaml` | Sub-types with how valuable their footage is, search phrases, OpenStreetMap tags, recordable tasks, decision-maker titles, exclusions, worker-estimate heuristic. Seven ship: repair, healthcare, labs, deep tech, manufacturing, construction, energy. |
+| `config/cities.yaml` | Metro regions split into areas (Delhi NCR → Delhi, Gurugram, Noida, Ghaziabad, Faridabad). Any other city works without an entry. |
+| `config/org.yaml` | Who is asking, the offer, what makes a good fit, rules every message must follow. |
+| `config/agent.yaml` | Models, search budget, scoring weights, priority thresholds, sequence, daily limits, send window. |
+| `config/linkedin.yaml` | LinkedIn button labels and selectors (fix here when LinkedIn changes its UI). |
+| `.env` | Keys, sender details, test-mode recipients, app passwords. Never committed. |
+
+## Outreach and account safety
 
 | Day | Channel | Message |
 |---|---|---|
 | 0 | Email | Opening email |
-| 0 | LinkedIn | Connection request with a ≤300-character note |
-| 3 | Email | Short follow-up in the same thread |
-| 6 | LinkedIn | Follow-up DM (only once they've accepted) |
+| 0 | LinkedIn | Connection request with a note |
+| 3 | Email | Follow-up in the same thread |
+| 6 | LinkedIn | Follow-up DM, only once they've accepted |
 | 10 | Email | Polite close-the-loop |
 
-It stops the moment someone replies, says "not interested"/"stop", or the email bounces. `fieldscout mark <id> replied`
-handles replies that came by phone or WhatsApp. Schedule `fieldscout followup` daily (Windows Task Scheduler or cron).
+Stops on any reply, "not interested"/"stop", or a bounce. Plain-text emails with no links or attachments, an opt-out
+line, 40 emails and 15 LinkedIn actions a day by default, 40–90 s random gaps, sending only 9:00–19:00 IST Mon–Sat,
+human-like typing in the browser, and no blank invites when LinkedIn's note quota runs out.
 
-Deliverability and account safety: plain-text emails with no links or attachments, personalised bodies, opt-out
-line, 40 emails/day and 15 LinkedIn actions/day by default, 40–90 s random gaps, sending only 9:00–19:00 IST
-Mon–Sat, human-like typing and pauses in the browser, and it refuses to send a blank invite if LinkedIn's note
-quota is used up.
+## Deploy
 
-## The web app
+- **Vercel (read-only showcase)**: `python scripts/deploy_vercel.py --runs 3`. Bundles finished runs, password-protects
+  them (`VIEW_PASSWORD`), uploads no API keys. Live: https://fieldscout-woad.vercel.app
+- **Docker / Render / Railway / Fly (full agent)**: `docker build -t fieldscout . && docker run -p 7860:7860 --env-file .env fieldscout`,
+  or one click with `render.yaml`. Set `APP_PASSWORD` (full access) and `VIEW_PASSWORD` (read-only) before exposing it.
+- LinkedIn sending stays on your own computer: LinkedIn blocks logins from cloud servers.
 
-`fieldscout web` → http://127.0.0.1:8765. Start a run, watch each stage live, open any business to see why the
-agent trusts it (checks and sources), edit the drafted messages (the row is marked "Edited by hand"), tick
-"Checked by you", send its first email + LinkedIn note, and follow every send and reply on the Outreach tab.
-The Rejected tab shows what was thrown out and why.
+## Demo video
+
+`python scripts/make_demo_video.py --run 3` records a narrated tour of the real app (Windows voice, Playwright, ffmpeg).
+The recorded demo is linked from the submission.
 
 ## Cost and speed
 
-A 50-business run makes roughly 300–450 Mistral calls (mostly Mistral Small) and ~250 free searches:
-about **$0.30–$1.00** and **25–45 minutes** (search rate limits dominate). Everything is cached and resumable
-(`fieldscout resume <run>`). For 500 businesses raise `discovery.max_search_queries` and `enrich.max_companies`,
-add a paid search key (Serper) to lift rate limits, and run cities in parallel.
+A 50-business run makes a few hundred Mistral calls (mostly Mistral Small) and a few hundred free searches: well under
+**$1** and roughly **30–45 minutes**, dominated by free search-engine rate limits. Everything is cached and resumable.
+For 500 businesses, raise `discovery.max_search_queries` and `enrich.max_companies`, add a paid search key (Serper)
+to remove the rate limits, and run cities in parallel.
 
 ## Project layout
 
 ```
 fieldscout/
-  pipeline.py      orchestration, resume, export rows
-  discover.py      search + articles + OpenStreetMap → candidate pool
-  research.py      website reading, LinkedIn people + company size, contact choice
-  qualify.py       LLM fit scoring, deterministic evidence/contactability, ranking
-  compose.py       message sequence writer with checks
-  verify.py        all non-LLM verification rules
-  outreach/        email.py (Composio/SMTP), linkedin.py (Playwright), sequencer.py
-  web/             FastAPI app + static UI
-config/            everything you'd change per industry/city/org
-tests/             pytest
+  pipeline.py        orchestration, resume, sheet rows
+  discover.py        search + articles + OpenStreetMap -> candidate pool
+  research.py        websites, LinkedIn people + company size, contact choice
+  qualify.py         fit scoring, evidence/contactability, ranking
+  compose.py         message sequence writer with checks
+  verify.py          every non-LLM verification rule
+  outreach/          email.py (Composio/SMTP), linkedin.py (Playwright), sequencer.py
+  sheets_composio.py Google Sheets via Composio
+  web/               FastAPI app, landing page, login, static UI
+config/              everything you'd change per industry, city or organisation
+scripts/             Vercel / Hugging Face deploy, demo video
+tests/               pytest (verification rules, export, LinkedIn helpers, web auth)
 ```
+
+`pytest -q` runs the test suite.
 
 ## Licence
 
