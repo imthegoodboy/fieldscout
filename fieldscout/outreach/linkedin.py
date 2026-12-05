@@ -250,10 +250,13 @@ class LinkedInClient:
         """Return ``"connected"``, ``"pending"``, ``"not_connected"`` or ``"unknown"``.
 
         Only the profile top card is inspected, so suggestion lists in the sidebar
-        never influence the answer.
+        never influence the answer. A logged-out browser reports ``"unknown"`` -
+        LinkedIn serves public profile pages with their own Message buttons.
         """
         try:
             url = normalise_profile_url(profile_url)
+            if not self.is_logged_in():
+                return "unknown"
             page = self._require_page()
             self._open_profile(page, url)
             return self._state_in_top_card(self._top_card(page))

@@ -97,6 +97,8 @@ scoring:
   drop_unverified_companies: true
 
 outreach:
+  # Which channel to mark as "First channel" when several are available.
+  channel_preference: [linkedin, email, phone, walk-in]
   # Sequence per business. day = days after the first touch.
   sequence:
     - {step: 1, day: 0, channel: email, kind: opening}
