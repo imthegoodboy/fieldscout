@@ -29,20 +29,26 @@ def _throttle() -> None:
 
 
 def _ddgs(query: str, n: int) -> list[dict]:
+    """Free meta-search. Engines behind ddgs answer intermittently, so rotate backends before giving up."""
     from ddgs import DDGS
 
     region = settings.get("search.region", "in-en")
-    for attempt in range(4):
+    backends = settings.get("search.ddgs_backends", ["auto", "duckduckgo", "brave", "bing"])
+    failures = 0
+    for backend in backends:
         _throttle()
         try:
-            raw = DDGS().text(query, region=region, max_results=n) or []
+            raw = DDGS().text(query, region=region, max_results=n, backend=backend) or []
+        except Exception as e:  # "No results found" or rate limit
+            if "no results" not in str(e).lower():
+                failures += 1
+                time.sleep(2 * failures)
+            continue
+        if raw:
             return [{"title": r.get("title", ""), "url": r.get("href", ""), "snippet": r.get("body", ""), "provider": "ddgs"} for r in raw]
-        except Exception as e:  # ddgs raises on rate-limit / no results
-            msg = str(e).lower()
-            if "no results" in msg:
-                return []
-            time.sleep(3 * (attempt + 1))
-    raise SearchError("DuckDuckGo search failed repeatedly")
+    if failures == len(backends):
+        raise SearchError("DuckDuckGo search failed on every backend")
+    return []
 
 
 def _serper(query: str, n: int) -> list[dict]:
@@ -90,8 +96,7 @@ def search(query: str, n: int | None = None, providers: list[str] | None = None)
             return res
     if errors and len(errors) == len([p for p in providers if p in PROVIDERS]):
         raise SearchError("; ".join(errors))
-    db.cache_set(key, [])
-    return []
+    return []  # not cached: an empty answer is often a transient block
 
 
 def domain_of(url: str) -> str:

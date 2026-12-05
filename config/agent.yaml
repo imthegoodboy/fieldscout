@@ -21,6 +21,7 @@ search:
   #   mistral_web - Mistral built-in web search (uses MISTRAL_API_KEY, paid per call)
   providers: [ddgs, mistral_web]
   region: in-en
+  ddgs_backends: [auto, duckduckgo, brave, bing]   # rotated when one engine returns nothing
   results_per_query: 10
   min_interval_seconds: 1.2
   cache_days: 14

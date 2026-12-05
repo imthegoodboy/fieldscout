@@ -135,8 +135,11 @@ def _encode(values: dict) -> dict:
     return out
 
 
+TIMESTAMPED = {"runs", "companies", "contacts", "messages"}
+
+
 def insert(table: str, values: dict) -> int:
-    values = _encode({"created_at": now(), **values}) if table != "events" else _encode(values)
+    values = _encode({"created_at": now(), **values}) if table in TIMESTAMPED else _encode(values)
     cols = ", ".join(values)
     qs = ", ".join("?" for _ in values)
     with tx() as c:
